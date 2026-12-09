@@ -9,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Haal de projectbestanden op
         uses: actions/checkout@v4
@@ -19,13 +20,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Accepteer Android SDK licenties
-        run: |
-          yes | sdkmanager --licenses || true
-
-      - name: Installeer Android SDK onderdelen
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - name: Stel Android SDK in
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
 
       - name: Stel Gradle in
         uses: gradle/actions/setup-gradle@v4
