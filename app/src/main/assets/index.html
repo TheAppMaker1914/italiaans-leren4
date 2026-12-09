@@ -1,0 +1,228 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Italiano – Italiaans leren</title>
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+<header>
+  <h1>🇮🇹 Italiano</h1>
+  <p>Leer stap voor stap Italiaans</p>
+</header>
+
+<nav>
+  <button onclick="showPage('home')">Home</button>
+  <button onclick="showPage('course')">Lessen</button>
+  <button onclick="showPage('progress')">Voortgang</button>
+</nav>
+
+<main class="container">
+
+  <section id="home">
+    <div class="card">
+      <h2>Benvenuto!</h2>
+      <p>Welkom bij jouw persoonlijke cursus Italiaans.</p>
+      <p>Leer woorden, grammatica en zinnen en oefen met vragen en vertaalopdrachten.</p>
+      <p>Onze app is nog in ontwikkeling, heb je vragen zie je fouten of heb je tips? Gebruik de feedback knop onderaan de pagina</p>
+      <div id="homeProgress"></div>
+      <button onclick="showPage('course')">Verder leren</button>
+    </div>
+  </section>
+
+  <section id="course" class="hidden">
+    <div class="card">
+      <h2>Jouw lessen</h2>
+      <p class="small">Volg de lessen op volgorde om nieuwe lessen vrij te spelen.</p>
+      <div id="lessonList"></div>
+    </div>
+  </section>
+
+  <section id="progress" class="hidden">
+    <div class="card">
+      <h2>Mijn voortgang</h2>
+      <div id="progressDetail"></div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+      <p id="progressText"></p>
+      <div id="doneList"></div>
+    </div>
+  </section>
+
+  <section id="lessonPage" class="hidden">
+
+    <div class="card">
+      <button class="secondary" onclick="backToCourse()">← Terug naar lessen</button>
+      <p class="small" id="lessonNumber"></p>
+      <h2 id="lessonTitle"></h2>
+      <div id="lessonContent"></div>
+    </div>
+
+    <div class="card" id="quizCard">
+      <h2>Oefenvragen</h2>
+      <p id="quizProgress"></p>
+      <div class="progress-track">
+        <div class="progress-fill" id="quizBar"></div>
+      </div>
+      <h3 id="question"></h3>
+      <div id="answers"></div>
+      <div id="feedback" class="feedback"></div>
+      <div class="actions">
+        <button id="nextQuestion" onclick="nextQuestion()" disabled>
+          Volgende vraag
+        </button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="writingCard">
+      <h2>Vertaalopdrachten</h2>
+    </div>
+
+    <div class="card hidden" id="lessonComplete">
+      <h2>Les afgerond! 🎉</h2>
+      <p id="completeText"></p>
+      <div class="actions">
+        <button id="nextLessonButton" onclick="goToNextLesson()">
+          Volgende les
+        </button>
+        <button class="secondary" onclick="backToCourse()">
+          Naar lessenoverzicht
+        </button>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<!-- Vaste feedbackbalk -->
+<div class="feedback-footer">
+    <p>Zie je een foutje of heb een tip?</p>
+    <button onclick="openFeedback()">
+        Feedback geven
+    </button>
+</div>
+
+<!-- Feedbackformulier -->
+<div id="feedbackOverlay" class="feedback-overlay hidden">
+    <div class="feedback-modal">
+        <h2>Feedback geven 💬</h2>
+
+        <p>
+            Heb je een fout ontdekt of een idee om de app
+            te verbeteren? Laat het hier weten!
+        </p>
+
+        <form id="feedbackForm">
+
+            <label for="feedbackName">Naam (optioneel)</label>
+            <input
+                type="text"
+                id="feedbackName"
+                name="naam"
+                placeholder="Je naam"
+            >
+
+            <label for="feedbackType">Soort feedback</label>
+            <select id="feedbackType" name="soort" required>
+                <option value="">Maak een keuze</option>
+                <option value="Foutmelding">Ik heb een fout gevonden</option>
+                <option value="Tip">Ik heb een tip</option>
+                <option value="Idee">Ik heb een idee</option>
+                <option value="Anders">Anders</option>
+            </select>
+
+            <label for="feedbackEmail">
+                E-mailadres (optioneel)
+            </label>
+            <input
+                type="email"
+                id="feedbackEmail"
+                name="contact_email"
+                placeholder="Voor een eventuele reactie"
+            >
+
+            <label for="feedbackMessage">Je bericht</label>
+            <textarea
+                id="feedbackMessage"
+                name="bericht"
+                placeholder="Beschrijf hier je fout, tip of idee..."
+                required
+            ></textarea>
+
+            <input
+                type="hidden"
+                id="feedbackPage"
+                name="pagina"
+            >
+
+            <input
+                type="text"
+                name="_gotcha"
+                style="display:none"
+                tabindex="-1"
+                autocomplete="off"
+            >
+
+            <div class="actions">
+                <button type="submit" id="feedbackSubmit">
+                    Versturen
+                </button>
+
+                <button
+                    type="button"
+                    class="secondary"
+                    onclick="closeFeedback()"
+                >
+                    Annuleren
+                </button>
+            </div>
+
+            <p
+                id="feedbackStatus"
+                class="feedback-status"
+                aria-live="polite"
+            ></p>
+        </form>
+    </div>
+</div>
+
+
+
+<script src="js/lessons/lessons.js"></script>
+<script src="js/lessons/lesson01.js"></script>
+<script src="js/lessons/lesson02.js"></script>
+<script src="js/lessons/lesson03.js"></script>
+<script src="js/lessons/lesson04.js"></script>
+<script src="js/lessons/lesson05.js"></script>
+<script src="js/lessons/lesson06.js"></script>
+<script src="js/lessons/lesson07.js"></script>
+<script src="js/lessons/lesson08.js"></script>
+<script src="js/lessons/lesson09.js"></script>
+<script src="js/lessons/lesson10.js"></script>
+<script src="js/lessons/lesson11.js"></script>
+<script src="js/lessons/lesson12.js"></script>
+<script src="js/lessons/lesson13.js"></script>
+<script src="js/lessons/lesson14.js"></script>
+<script src="js/lessons/lesson15.js"></script>
+<script src="js/lessons/lesson16.js"></script>
+<script src="js/lessons/lesson17.js"></script>
+<script src="js/lessons/lesson18.js"></script>
+<script src="js/lessons/lesson19.js"></script>
+<script src="js/lessons/lesson20.js"></script>
+<script src="js/lessons/lesson21.js"></script>
+<script src="js/lessons/lesson22.js"></script>
+<script src="js/lessons/lesson23.js"></script>
+<script src="js/lessons/lesson24.js"></script>
+<script src="js/lessons/lesson25.js"></script>
+<script src="js/lessons/final-exam.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
