@@ -2,7 +2,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="true"
-        android:label="Italiaans leren"
+        android:label="Octuno"
+        android:icon="@mipmap/ic_octuno"
+        android:roundIcon="@mipmap/ic_octuno"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
