@@ -611,3 +611,42 @@ select {
         padding: 8px;
     }
 }
+/* Pixel-art voortgangsoverzicht */
+
+.progress-lesson {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    margin: 10px 0;
+    background: #fff8e6;
+    border: 2px solid #c6a674;
+    border-radius: 4px;
+}
+
+.progress-icon {
+    display: block;
+    width: 48px !important;
+    height: 48px !important;
+    object-fit: contain;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+}
+
+.progress-lesson span {
+    font-weight: bold;
+    min-width: 0;
+}
+
+@media (max-width: 500px) {
+    .progress-icon {
+        width: 36px !important;
+        height: 36px !important;
+    }
+
+    .progress-lesson {
+        gap: 10px;
+        padding: 10px;
+        font-size: 14px;
+    }
+}
