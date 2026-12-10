@@ -44,6 +44,14 @@ jobs:
             -out "$RUNNER_TEMP/octuno.p12" \
             -pass env:KEYSTORE_PASSWORD
 
+          - name: Kopieer de nieuwste websitebestanden
+        run: |
+          mkdir -p app/src/main/assets
+          cp index.html app/src/main/assets/
+          cp -r css app/src/main/assets/
+          cp -r js app/src/main/assets/
+          cp -r assets app/src/main/assets/
+
       - name: Bouw de APK
         run: gradle assembleDebug
 
