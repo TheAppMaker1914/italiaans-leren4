@@ -703,3 +703,83 @@ select {
 .pixel-nav button.active .nav-icon {
     filter: brightness(1.15);
 }
+/* ========================================
+   OCTUNO PIXEL-ART LETTERTYPE
+   ======================================== */
+
+@font-face {
+    font-family: "Press Start 2P";
+    src: url("../assets/fonts/PressStart2P-Regular.ttf")
+         format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Paginatitels */
+
+.card h2 {
+    font-family: "Press Start 2P", monospace;
+    font-size: 18px;
+    font-weight: normal;
+    line-height: 1.8;
+}
+
+/* Welkomsttekst */
+
+.octuno-speech h2 {
+    font-family: "Press Start 2P", monospace;
+    font-size: 20px;
+    line-height: 1.8;
+}
+
+/* Menuknoppen */
+
+.pixel-nav button {
+    font-family: "Press Start 2P", monospace;
+    font-size: 12px;
+    font-weight: normal;
+    line-height: 1.8;
+}
+
+/* Lestitels */
+
+.lesson-information h3 {
+    font-family: "Press Start 2P", monospace;
+    font-size: 12px;
+    font-weight: normal;
+    line-height: 1.8;
+}
+
+/* Taalbanner */
+
+.language-banner {
+    font-family: "Press Start 2P", monospace;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+/* Mobiele weergave */
+
+@media (max-width: 500px) {
+
+    .card h2 {
+        font-size: 13px;
+    }
+
+    .octuno-speech h2 {
+        font-size: 13px;
+    }
+
+    .pixel-nav button {
+        font-size: 9px;
+    }
+
+    .lesson-information h3 {
+        font-size: 9px;
+    }
+
+    .language-banner {
+        font-size: 11px;
+    }
+}
