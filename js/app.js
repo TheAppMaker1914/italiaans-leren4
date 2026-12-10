@@ -310,6 +310,16 @@ function showPage(page) {
         }
     });
 
+    // Actieve menuknop markeren
+    const activePage = page === "lessonPage" ? "course" : page;
+
+    document.querySelectorAll(".pixel-nav button").forEach(button => {
+        const isActive = button.getAttribute("onclick") ===
+            "showPage('" + activePage + "')";
+
+        button.classList.toggle("active", isActive);
+    });
+
     if (page === "progress") {
         renderProgress();
     }
