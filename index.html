@@ -4,22 +4,42 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Italiano – Italiaans leren</title>
+<title>Octuno – Leer een nieuwe taal</title>
 
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/octuno.css">
 </head>
 
-<body>
+<body class="world-italian">
 
-<header>
-  <h1>🇮🇹 Italiano</h1>
+<header class="world-header">
+  <img
+    class="world-logo"
+    src="assets/worlds/italian/logoitalian.png"
+    alt="Octuno"
+  >
+  <div class="language-banner">
+    🇮🇹 Italiano
+  </div>
   <p>Leer stap voor stap Italiaans</p>
 </header>
 
-<nav>
-  <button onclick="showPage('home')">Home</button>
-  <button onclick="showPage('course')">Lessen</button>
-  <button onclick="showPage('progress')">Voortgang</button>
+
+<nav class="pixel-nav">
+  <button onclick="showPage('home')">
+    <span class="nav-icon">🏠</span>
+    Home
+  </button>
+
+  <button onclick="showPage('course')">
+    <span class="nav-icon">📖</span>
+    Lessen
+  </button>
+
+  <button onclick="showPage('progress')">
+    <span class="nav-icon">📊</span>
+    Voortgang
+  </button>
 </nav>
 
 <main class="container">
