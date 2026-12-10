@@ -44,7 +44,7 @@ jobs:
             -out "$RUNNER_TEMP/octuno.p12" \
             -pass env:KEYSTORE_PASSWORD
 
-          - name: Kopieer de nieuwste websitebestanden
+      - name: Kopieer de nieuwste websitebestanden
         run: |
           mkdir -p app/src/main/assets
           cp index.html app/src/main/assets/
