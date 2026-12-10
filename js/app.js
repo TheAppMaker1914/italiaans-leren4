@@ -473,8 +473,21 @@ function renderProgress() {
 
         if (completedLessons.length > 0) {
             completedLessons.forEach(index => {
+
                 const p = document.createElement("p");
-                p.textContent = "✅ " + getLessonDisplayTitle(index);
+                p.className = "progress-lesson";
+
+                const icon = document.createElement("img");
+                icon.src = "assets/icons/lesson-complete.png";
+                icon.className = "progress-icon";
+                icon.alt = "Afgerond";
+
+                const title = document.createElement("span");
+                title.textContent = getLessonDisplayTitle(index);
+
+                p.appendChild(icon);
+                p.appendChild(title);
+
                 detail.appendChild(p);
             });
         } else {
