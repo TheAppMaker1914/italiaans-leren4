@@ -608,11 +608,19 @@ function checkAnswer(index, selectedButton) {
         button.disabled = true;
     });
 
+    const icon = document.createElement("img");
+    icon.className = "feedback-icon";
+
+    const message = document.createElement("span");
+
     if (index === correctIndex) {
         correctAnswers++;
         selectedButton.classList.add("correct");
 
-        feedback.textContent =
+        icon.src = "assets/icons/check.png";
+        icon.alt = "Goed";
+
+        message.textContent =
             "Goed gedaan! " + (question[3] || "");
 
         feedback.className = "feedback good";
@@ -620,12 +628,19 @@ function checkAnswer(index, selectedButton) {
         selectedButton.classList.add("wrong");
         buttons[correctIndex].classList.add("correct");
 
-        feedback.textContent =
+        icon.src = "assets/icons/wrong.png";
+        icon.alt = "Fout";
+
+        message.textContent =
             "Helaas, dat is niet goed. " +
             (question[3] || "");
 
         feedback.className = "feedback bad";
     }
+
+    feedback.textContent = "";
+    feedback.appendChild(icon);
+    feedback.appendChild(message);
 
     nextButton.disabled = false;
 
