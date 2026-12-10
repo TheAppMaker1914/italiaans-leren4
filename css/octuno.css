@@ -542,3 +542,72 @@ select {
         height: 36px;
     }
 }
+/* Pixel-art lesicoontjes */
+
+.lesson-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.lesson-icon {
+    display: block;
+    width: 64px !important;
+    height: 64px !important;
+    object-fit: contain;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+}
+
+.lesson-information {
+    flex: 1;
+    min-width: 0;
+}
+
+.lesson-information h3 {
+    margin: 0 0 6px;
+    overflow-wrap: break-word;
+}
+
+.lesson-information p {
+    margin: 0;
+}
+
+.lesson-item button {
+    flex-shrink: 0;
+}
+
+.lesson-item.locked {
+    background: #ded9ce;
+    opacity: 0.8;
+}
+
+/* Kleine schermen */
+
+@media (max-width: 500px) {
+
+    .lesson-item {
+        gap: 10px;
+        padding: 10px;
+        align-items: center;
+    }
+
+    .lesson-icon {
+        width: 40px !important;
+        height: 40px !important;
+    }
+
+    .lesson-information h3 {
+        font-size: 14px;
+    }
+
+    .lesson-information p {
+        font-size: 12px;
+    }
+
+    .lesson-item button {
+        max-width: 38%;
+        font-size: 12px;
+        padding: 8px;
+    }
+}
