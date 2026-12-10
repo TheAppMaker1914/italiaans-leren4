@@ -355,20 +355,50 @@ function renderLessons() {
             item.classList.add("locked");
         }
 
+        // Bepaal het juiste pixel-art icoontje
+
+        const displayTitle = getLessonDisplayTitle(index);
+        const isReview = /samenvatting/i.test(displayTitle);
+        const isTest = /toets|examen/i.test(displayTitle);
+
+        let iconFile = "lesson.png";
+
+        if (!unlocked) {
+            iconFile = "lesson-locked.png";
+        } else if (completed) {
+            iconFile = "lesson-complete.png";
+        } else if (isReview) {
+            iconFile = "review.png";
+        } else if (isTest) {
+            iconFile = "test.png";
+        }
+
+        // Maak het icoontje
+
+        const icon = document.createElement("img");
+        icon.src = "assets/icons/" + iconFile;
+        icon.className = "lesson-icon";
+        icon.alt = completed && unlocked
+            ? "Afgerond"
+            : unlocked
+                ? "Beschikbaar"
+                : "Vergrendeld";
+
+        // Informatie over de les
+
         const information = document.createElement("div");
+        information.className = "lesson-information";
 
         const title = document.createElement("h3");
-        const itemLabel = getLessonDisplayLabel(index);
-
-        title.textContent =
-            (completed && unlocked ? "✅ " : unlocked ? "📖 " : "🔒 ") +
-            getLessonDisplayTitle(index);
+        title.textContent = displayTitle;
 
         const topic = document.createElement("p");
         topic.textContent = lesson.topic || "";
 
         information.appendChild(title);
         information.appendChild(topic);
+
+        // Lesknop
 
         const button = document.createElement("button");
 
@@ -383,12 +413,13 @@ function renderLessons() {
 
         button.addEventListener("click", () => openLesson(index));
 
+        item.appendChild(icon);
         item.appendChild(information);
         item.appendChild(button);
+
         list.appendChild(item);
     });
 }
-
 
 // ========================================
 // VOORTGANG OP DE HOME- EN VOORTGANGSPAGINA
