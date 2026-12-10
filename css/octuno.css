@@ -650,3 +650,37 @@ select {
         font-size: 14px;
     }
 }
+/* Pixel-art feedback bij oefenvragen */
+
+.feedback-icon {
+    display: block;
+    width: 48px !important;
+    height: 48px !important;
+    object-fit: contain;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+}
+
+#feedback:has(.feedback-icon) {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+}
+
+#feedback:has(.feedback-icon) span {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 500px) {
+    .feedback-icon {
+        width: 36px !important;
+        height: 36px !important;
+    }
+
+    #feedback:has(.feedback-icon) {
+        gap: 10px;
+        padding: 12px;
+    }
+}
