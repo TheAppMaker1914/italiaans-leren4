@@ -1,6 +1,9 @@
 // Les 20
 window.lessons.push(
 {
+id: "it-020",
+category: "leisure",
+order: 2,
 title: "Het weer en de seizoenen",
 topic: "Over het weer praten",
 content: `
