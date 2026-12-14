@@ -1,6 +1,9 @@
 // Les 12
 window.lessons.push(
 {
+id: "it-012",
+category: "holiday",
+order: 1,
 title: "Eten, drinken en bestellen",
 topic: "In een restaurant",
 content: `
