@@ -1,6 +1,9 @@
 // Les 15
 window.lessons.push(
 {
+id: "it-015",
+category: "basic",
+order: 13,
 title: "Voorzetsels",
 topic: "Plaats en richting aangeven",
 content: `
