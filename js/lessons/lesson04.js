@@ -1,6 +1,9 @@
 // Les 04
 window.lessons.push(
 {
+id: "it-004",
+category: "basic",
+order: 4,
 title: "Regelmatige werkwoorden",
 topic: "Werkwoorden op -are, -ere en -ire",
 content: `
