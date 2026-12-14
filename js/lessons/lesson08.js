@@ -1,6 +1,9 @@
 // Les 08
 window.lessons.push(
 {
+id: "it-008",
+category: "basic",
+order: 8,
 title: "Vragen en ontkenningen",
 topic: "Vragen stellen",
 content: `
