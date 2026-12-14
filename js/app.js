@@ -139,6 +139,7 @@ function createReviewLesson(groupLessons, groupNumber) {
     `).join("");
 
     return {
+        id: "it-review-" + groupNumber,
         type: "review",
         title: `Samenvatting ${groupNumber}: les ${firstLessonNumber} t/m ${lastLessonNumber}`,
         topic: `Herhaling van les ${firstLessonNumber} tot en met ${lastLessonNumber}`,
@@ -184,6 +185,7 @@ function createCheckpointTest(groupLessons, groupNumber) {
     }).filter(Boolean);
 
     return {
+        id: "it-checkpoint-" + groupNumber,
         type: "checkpoint-test",
         title: `Toets ${groupNumber}: les ${firstLessonNumber} t/m ${lastLessonNumber}`,
         topic: `Toets over les ${firstLessonNumber} tot en met ${lastLessonNumber}`,
@@ -233,7 +235,7 @@ function getLessonDisplayTitle(index) {
 // ========================================
 
 const PASS_PERCENT = 80;
-const STORAGE_KEY = "italiano26Done_v3_reviews";
+const STORAGE_KEY = "octuno_it_progress_v1";
 
 let currentLesson = 0;
 let currentQuestion = 0;
@@ -244,38 +246,37 @@ let completedLessons = [];
 let courseScrollPosition = 0;
 
 function loadProgress() {
+    completedLessons = [];
+
     try {
-        let saved = localStorage.getItem(STORAGE_KEY);
+        const saved = localStorage.getItem(STORAGE_KEY);
 
         if (saved) {
-            const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed)) {
-                completedLessons = parsed.filter(index =>
-                    Number.isInteger(index) && index >= 0 && index < lessons.length
-                );
-            }
-        } else {
-            // Bestaande voortgang uit de oude versie overzetten.
-            const legacySaved = localStorage.getItem("italiano26Done_v2") ||
-                                localStorage.getItem("italiano25Done_v3") ||
-                                localStorage.getItem("italiano25Done");
+            const savedIds = JSON.parse(saved);
 
-            if (legacySaved) {
-                const legacy = JSON.parse(legacySaved);
-                if (Array.isArray(legacy)) {
-                    completedLessons = legacy
-                        .filter(index => Number.isInteger(index) && index >= 0 && index < 25)
-                        .map(index => index + 2 * Math.floor(index / 5));
-                }
-                saveProgress();
+            if (Array.isArray(savedIds)) {
+                completedLessons = lessons
+                    .map((lesson, index) =>
+                        savedIds.includes(lesson.id) ? index : -1
+                    )
+                    .filter(index => index !== -1);
             }
         }
     } catch (error) {
+        console.error("Voortgang laden mislukt:", error);
         completedLessons = [];
     }
+}
 
-    completedLessons = [...new Set(completedLessons)]
-        .sort((a, b) => a - b);
+function saveProgress() {
+    const completedIds = completedLessons
+        .map(index => lessons[index]?.id)
+        .filter(Boolean);
+
+    localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify([...new Set(completedIds)])
+    );
 }
 
 function saveProgress() {
