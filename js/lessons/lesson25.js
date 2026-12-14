@@ -1,6 +1,9 @@
 // Les 25
 window.lessons.push(
 {
+id: "it-025",
+category: "basic",
+order: 20,
 title: "Zelfstandig een gesprek voeren",
 topic: "Alles combineren in een gesprek",
 content: `
