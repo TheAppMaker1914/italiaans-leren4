@@ -1,6 +1,9 @@
 // Les 22
 window.lessons.push(
 {
+id: "it-022",
+category: "basic",
+order: 17,
 title: "De verleden tijd – Passato prossimo",
 topic: "Vertellen wat je hebt gedaan",
 content: `
