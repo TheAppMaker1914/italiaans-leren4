@@ -1,6 +1,9 @@
 // Les 18
 window.lessons.push(
 {
+id: "it-018",
+category: "basic",
+order: 15,
 title: "De weg vragen en aanwijzingen geven",
 topic: "De weg vinden in Italië",
 content: `
