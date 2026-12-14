@@ -1,6 +1,9 @@
 // Les 13
 window.lessons.push(
 {
+id: "it-013",
+category: "leisure",
+order: 1,
 title: "Familie en mensen beschrijven",
 topic: "Familieleden en uiterlijk",
 content: `
