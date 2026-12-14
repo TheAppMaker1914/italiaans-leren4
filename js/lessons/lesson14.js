@@ -1,6 +1,9 @@
 // Les 14
 window.lessons.push(
 {
+id: "it-014",
+category: "basic",
+order: 10,
 title: "De klok en dagelijkse routines",
 topic: "Tijd aangeven en dagelijkse activiteiten",
 content: `
