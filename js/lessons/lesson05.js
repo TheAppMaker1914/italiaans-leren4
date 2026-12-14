@@ -1,6 +1,9 @@
 // Les 05
 window.lessons.push(
 {
+id: "it-005",
+category: "basic",
+order: 5,
 title: "Lidwoorden",
 topic: "IL, LA, UN en UNA",
 content: `
