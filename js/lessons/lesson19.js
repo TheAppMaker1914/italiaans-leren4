@@ -1,6 +1,9 @@
 // Les 19
 window.lessons.push(
 {
+id: "it-019",
+category: "holiday",
+order: 3,
 title: "Reizen, hotels en vervoer",
 topic: "Op reis in Italië",
 content: `
