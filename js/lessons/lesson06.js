@@ -1,6 +1,9 @@
 // Les 06
 window.lessons.push(
 {
+id: "it-006",
+category: "basic",
+order: 6,
 title: "Meervoud",
 topic: "Enkelvoud en meervoud",
 content: `
