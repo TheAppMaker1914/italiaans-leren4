@@ -1,22 +1,8 @@
 const lessons = window.lessons;
 
-// Permanente ID's toekennen aan bestaande lessen
-lessons.forEach((lesson, index) => {
-    if (!lesson.id) {
-        lesson.id = index === 25
-            ? "it-final-exam"
-            : "it-" + String(index + 1).padStart(3, "0");
-    }
-});
-// ========================================
-// HERHALINGSLESSEN EN TOETSEN TOEVOEGEN
-// ========================================
-
-// De eerste 25 onderdelen zijn de gewone lessen; het laatste onderdeel
-// is de bestaande eindtoets. Tussen elke vijf lessen voegen we twee
-// nieuwe onderdelen toe: een samenvatting en een toets.
-const originalLessons = lessons.slice(0, 25);
-const finalExamLesson = lessons[25];
+const config = window.riverConfig;
+const originalLessons = lessons.filter(lesson => lesson.id && lesson.id !== "it-final-exam");
+const lessonById = new Map(originalLessons.map(lesson => [lesson.id, lesson]));
 
 function getLessonVocabulary(groupLessons) {
     const vocabulary = [];
@@ -153,7 +139,7 @@ function createReviewLesson(groupLessons, groupNumber) {
                 ${recap}
             </details>
             <h3>Daarna: 10 meerkeuzevragen en 6 vertaalzinnen</h3>
-            <p>Je hebt minimaal 80% nodig bij de meerkeuzevragen om door te gaan naar de toets.</p>
+            <p>Je hebt minimaal 80% nodig bij de meerkeuzevragen om door te gaan naar de Brugwachtersproef.</p>
         `,
         questions,
         translations: translations.slice(0, 6)
@@ -190,7 +176,7 @@ function createCheckpointTest(groupLessons, groupNumber) {
         title: `Toets ${groupNumber}: les ${firstLessonNumber} t/m ${lastLessonNumber}`,
         topic: `Toets over les ${firstLessonNumber} tot en met ${lastLessonNumber}`,
         content: `
-            <h3>Tijd voor de toets! 📝</h3>
+            <h3>Tijd voor de Brugwachtersproef! 📝</h3>
             <p>Deze toets gaat over de afgelopen vijf lessen.</p>
             <ul>
                 <li>15 meerkeuzevragen</li>
@@ -205,20 +191,51 @@ function createCheckpointTest(groupLessons, groupNumber) {
 }
 
 const expandedLessons = [];
-for (let start = 0; start < originalLessons.length; start += 5) {
-    const group = originalLessons.slice(start, start + 5);
-    expandedLessons.push(...group);
-    const groupNumber = Math.floor(start / 5) + 1;
-    expandedLessons.push(createReviewLesson(group, groupNumber));
-    expandedLessons.push(createCheckpointTest(group, groupNumber));
-}
-expandedLessons.push(finalExamLesson);
+const riverRoutes = config.rivers.map(river => {
+    const route = [];
+    const available = [];
+    for (const id of river.lessonIds) {
+        if (!lessonById.has(id)) {
+            console.error("Les ontbreekt:", id);
+            break;
+        }
+        available.push(lessonById.get(id));
+    }
+    const size = config.lessonsPerCheckpoint;
+    for (let start = 0; start < available.length; start += size) {
+        const group = available.slice(start, start + size);
+        route.push(...group.map(lesson => ({ ...lesson, riverId: river.id })));
+        if (group.length !== size) continue;
+        const n = Math.floor(start / size) + 1;
+        const review = createReviewLesson(group, n);
+        route.push({ ...review, riverId: river.id,
+            id: `it-${river.id}-review-${n}`, title: `Taalhaven ${n}` });
+        const test = createCheckpointTest(group, n);
+        route.push({ ...test, riverId: river.id,
+            id: `it-${river.id}-checkpoint-${n}`, title: `Brugwachtersproef ${n}` });
+    }
+    if (available.length === river.targetLessons) {
+        const final = createCheckpointTest(available, 1);
+        final.content = `<h3>Grote rivierproef</h3><p>Deze proef gaat over de volledige ${river.name}.</p><p>${final.questions.length} meerkeuzevragen en ${final.wordQuestions.length} woordvertalingen. Je hebt minimaal ${config.passPercent}% nodig.</p>`;
+        route.push({ ...final, riverId: river.id, id: `it-${river.id}-final`,
+            title: "Grote rivierproef", topic: `Eindproef van de ${river.name}`, isRiverFinal: true });
+    }
+    expandedLessons.push(...route);
+    return { ...river, route, availableCount: available.length };
+});
 lessons.splice(0, lessons.length, ...expandedLessons);
 
-// Toon bij gewone lessen altijd het oorspronkelijke lesnummer.
-// Samenvattingen en toetsen hebben hun eigen nummering en tellen
-// niet mee voor de nummering van de gewone lessen.
-// Toon de naam van de les zonder lesnummer.
+function riverFinished(id) {
+    const river = riverRoutes.find(r => r.id === id);
+    return !!river && river.route.some(l => l.isRiverFinal && completedLessons.includes(lessons.indexOf(l)));
+}
+function riverUnlocked(river) {
+    return !river.requiredRiver || riverFinished(river.requiredRiver);
+}
+function getNextLessonIndex(index) {
+    return lessons[index + 1] && lessons[index + 1].riverId === lessons[index]?.riverId ? index + 1 : -1;
+}
+
 function getLessonDisplayLabel(index) {
     const lesson = lessons[index];
     if (!lesson) return "Onderdeel";
@@ -234,7 +251,7 @@ function getLessonDisplayTitle(index) {
 // INSTELLINGEN EN VOORTGANG
 // ========================================
 
-const PASS_PERCENT = 80;
+const PASS_PERCENT = config.passPercent;
 const STORAGE_KEY = "octuno_it_progress_v1";
 
 let currentLesson = 0;
@@ -282,11 +299,14 @@ function saveProgress() {
 
 
 function isUnlocked(index) {
-    if (index === 0) return true;
-
-    return completedLessons.includes(index - 1);
+    const lesson = lessons[index];
+    if (!lesson) return false;
+    const river = riverRoutes.find(r => r.id === lesson.riverId);
+    if (!river || !riverUnlocked(river)) return false;
+    if (completedLessons.includes(index)) return true;
+    const position = river.route.indexOf(lesson);
+    return position === 0 || (position > 0 && completedLessons.includes(lessons.indexOf(river.route[position - 1])));
 }
-
 
 // ========================================
 // PAGINA'S WISSELEN
@@ -350,7 +370,18 @@ function renderLessons() {
 
     list.innerHTML = "";
 
-    lessons.forEach((lesson, index) => {
+    riverRoutes.forEach(river => {
+        const heading = document.createElement("h2");
+        heading.textContent = river.name;
+        heading.style.borderLeft = `6px solid ${river.color}`;
+        heading.style.paddingLeft = "10px";
+        list.appendChild(heading);
+        const info = document.createElement("p");
+        const done = river.route.filter(l => completedLessons.includes(lessons.indexOf(l))).length;
+        info.textContent = `${river.availableCount}/${river.targetLessons} lessen beschikbaar · ${done}/${river.route.length} onderdelen afgerond` + (!riverUnlocked(river) ? " · Eerst de Basisrivier voltooien" : "") + (river.availableCount < river.targetLessons ? " · Meer lessen volgen" : "");
+        list.appendChild(info);
+        river.route.forEach(lesson => {
+        const index = lessons.indexOf(lesson);
         const unlocked = isUnlocked(index);
         const completed = completedLessons.includes(index);
 
@@ -364,8 +395,8 @@ function renderLessons() {
         // Bepaal het juiste pixel-art icoontje
 
         const displayTitle = getLessonDisplayTitle(index);
-        const isReview = /samenvatting/i.test(displayTitle);
-        const isTest = /toets|examen/i.test(displayTitle);
+        const isReview = lesson.type === "review";
+        const isTest = lesson.type === "checkpoint-test";
 
         let iconFile = "lesson.png";
 
@@ -424,6 +455,7 @@ function renderLessons() {
         item.appendChild(button);
 
         list.appendChild(item);
+        });
     });
 }
 
@@ -477,6 +509,12 @@ function renderProgress() {
             ${lessons.length} lessen afgerond.</strong></p>
         `;
 
+        riverRoutes.forEach(river => {
+            const p = document.createElement("p");
+            const done = river.route.filter(l => completedLessons.includes(lessons.indexOf(l))).length;
+            p.textContent = `${river.name}: ${done}/${river.route.length} beschikbare onderdelen afgerond`;
+            detail.appendChild(p);
+        });
         if (completedLessons.length > 0) {
             completedLessons.forEach(index => {
 
@@ -525,7 +563,7 @@ function openLesson(index) {
     const lesson = lessons[index];
 
     document.getElementById("lessonNumber").textContent =
-    "Italiaans · Taalavontuur";
+    "Italiaans · " + (riverRoutes.find(r => r.id === lesson.riverId)?.name || "Taalavontuur");
 
     document.getElementById("lessonTitle").textContent =
         lesson.title;
@@ -880,7 +918,7 @@ function finishLesson() {
 
         document.getElementById("quizCard").classList.add("hidden");
 
-        if (percent < PASS_PERCENT) {
+        if (!totalQuestions || totalCorrect * 100 < PASS_PERCENT * totalQuestions) {
             document.getElementById("writingCard").innerHTML = `
                 <h2>Toetsresultaat</h2>
                 <h3>${totalCorrect} van de ${totalQuestions} goed · ${percent}%</h3>
@@ -937,20 +975,17 @@ function completeCurrentLesson(extraMessage = "") {
 
     complete.classList.remove("hidden");
 
-    let completedLabel = getLessonDisplayLabel(currentLesson);
-    if (lesson.type === "review") completedLabel = "De samenvattingsles";
-    if (lesson.type === "checkpoint-test") completedLabel = "De toets";
-    if (currentLesson === lessons.length - 1) completedLabel = "De eindtoets";
-
-    completeText.textContent = extraMessage ||
-        completedLabel + " is afgerond. Goed bezig!";
-
-    if (currentLesson + 1 < lessons.length) {
-        nextButton.style.display = "";
+    const completedLabel = getLessonDisplayLabel(currentLesson);
+    completeText.textContent = extraMessage || completedLabel + " is afgerond. Goed bezig!";
+    nextButton.style.display = "";
+    if (lesson.isRiverFinal) {
+        completeText.textContent += lesson.riverId === "basic" ? " De drie riviertakken zijn nu ontgrendeld!" : " Je hebt deze rivier voltooid!";
+        nextButton.textContent = "Naar rivieren";
+    } else if (getNextLessonIndex(currentLesson) !== -1) {
         nextButton.textContent = "Volgende les";
     } else {
-        completeText.textContent = "Gefeliciteerd! Je hebt de volledige cursus afgerond! 🎉";
-        nextButton.style.display = "none";
+        completeText.textContent += " Meer lessen volgen.";
+        nextButton.textContent = "Naar rivieren";
     }
 
     updateHomeProgress();
@@ -967,9 +1002,9 @@ function retryLesson() {
 }
 
 function goToNextLesson() {
-    const next = currentLesson + 1;
+    const next = getNextLessonIndex(currentLesson);
 
-    if (next < lessons.length && isUnlocked(next)) {
+    if (next >= 0 && isUnlocked(next)) {
         openLesson(next);
     } else {
         backToCourse();
