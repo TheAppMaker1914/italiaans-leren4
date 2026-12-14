@@ -279,12 +279,7 @@ function saveProgress() {
     );
 }
 
-function saveProgress() {
-    localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(completedLessons)
-    );
-}
+
 
 function isUnlocked(index) {
     if (index === 0) return true;
