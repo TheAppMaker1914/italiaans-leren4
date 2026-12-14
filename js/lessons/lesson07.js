@@ -1,6 +1,9 @@
 // Les 07
 window.lessons.push(
 {
+id: "it-007",
+category: "basic",
+order: 7,
 title: "Bijvoeglijke naamwoorden en kleuren",
 topic: "Beschrijven",
 content: `
