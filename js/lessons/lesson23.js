@@ -1,6 +1,9 @@
 // Les 23
 window.lessons.push(
 {
+id: "it-023",
+category: "basic",
+order: 18,
 title: "Plannen maken en de toekomst",
 topic: "Vertellen wat je gaat doen",
 content: `
