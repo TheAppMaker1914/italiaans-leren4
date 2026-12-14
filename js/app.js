@@ -1,5 +1,13 @@
-const lessons = window.lessons;;
+const lessons = window.lessons;
 
+// Permanente ID's toekennen aan bestaande lessen
+lessons.forEach((lesson, index) => {
+    if (!lesson.id) {
+        lesson.id = index === 25
+            ? "it-final-exam"
+            : "it-" + String(index + 1).padStart(3, "0");
+    }
+});
 // ========================================
 // HERHALINGSLESSEN EN TOETSEN TOEVOEGEN
 // ========================================
