@@ -1,6 +1,9 @@
 // Les 17
 window.lessons.push(
 {
+id: "it-017",
+category: "basic",
+order: 14,
 title: "Kunnen, willen en moeten",
 topic: "Potere, volere en dovere",
 content: `
