@@ -1,6 +1,9 @@
 // Les 16
 window.lessons.push(
 {
+id: "it-016",
+category: "holiday",
+order: 2,
 title: "Winkelen",
 topic: "Prijzen, kleding en betalen",
 content: `
