@@ -1,6 +1,9 @@
 // Les 11
 window.lessons.push(
 {
+id: "it-011",
+category: "basic",
+order: 12,
 title: "Bezittelijke voornaamwoorden",
 topic: "Mijn, jouw, zijn en haar",
 content: `
