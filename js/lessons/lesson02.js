@@ -1,6 +1,9 @@
 // Les 02
 window.lessons.push(
 {
+id: "it-002",
+category: "basic",
+order: 2,
 title: "Jezelf voorstellen",
 topic: "Het werkwoord ESSERE",
 content: `
