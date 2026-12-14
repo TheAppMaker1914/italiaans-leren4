@@ -208,24 +208,16 @@ lessons.splice(0, lessons.length, ...expandedLessons);
 // Toon bij gewone lessen altijd het oorspronkelijke lesnummer.
 // Samenvattingen en toetsen hebben hun eigen nummering en tellen
 // niet mee voor de nummering van de gewone lessen.
+// Toon de naam van de les zonder lesnummer.
 function getLessonDisplayLabel(index) {
     const lesson = lessons[index];
     if (!lesson) return "Onderdeel";
-    if (lesson.type === "review" || lesson.type === "checkpoint-test") return lesson.title;
-    if (index === lessons.length - 1) return "Eindtoets";
 
-    const groupNumber = Math.floor(index / 7);
-    const positionInGroup = index % 7;
-    return "Les " + (groupNumber * 5 + positionInGroup + 1);
+    return lesson.title || "Onderdeel";
 }
 
 function getLessonDisplayTitle(index) {
-    const lesson = lessons[index];
-    if (!lesson) return "Onderdeel";
-    const label = getLessonDisplayLabel(index);
-    // Samenvattingen en toetsen bevatten hun volledige naam al in de titel.
-    if (lesson.type === "review" || lesson.type === "checkpoint-test") return label;
-    return label + ": " + lesson.title;
+    return getLessonDisplayLabel(index);
 }
 
 // ========================================
@@ -528,10 +520,8 @@ function openLesson(index) {
 
     const lesson = lessons[index];
 
-    const lessonLabel = getLessonDisplayLabel(index);
-
     document.getElementById("lessonNumber").textContent =
-        lessonLabel + " · cursusonderdeel " + (index + 1) + " van " + lessons.length;
+    "Italiaans · Taalavontuur";
 
     document.getElementById("lessonTitle").textContent =
         lesson.title;
