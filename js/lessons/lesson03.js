@@ -1,6 +1,9 @@
 // Les 03
 window.lessons.push(
 {
+id: "it-003",
+category: "basic",
+order: 3,
 title: "Het werkwoord AVERE",
 topic: "Hebben",
 content: `
