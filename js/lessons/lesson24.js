@@ -1,6 +1,9 @@
 // Les 24
 window.lessons.push(
 {
+id: "it-024",
+category: "basic",
+order: 19,
 title: "Vergelijken in het Italiaans",
 topic: "Groter, kleiner, beter en slechter",
 content: `
