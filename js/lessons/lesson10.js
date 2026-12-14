@@ -1,6 +1,9 @@
 // Les 10
 window.lessons.push(
 {
+id: "it-010",
+category: "basic",
+order: 11,
 title: "Onregelmatige werkwoorden",
 topic: "Essere, avere, andare en fare",
 content: `
