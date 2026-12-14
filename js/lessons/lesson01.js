@@ -1,6 +1,9 @@
 // Les 01
 window.lessons.push(
 {
+id: "it-001",
+category: "basic",
+order: 1,
 title: "Tellen van 1 tot 1000",
 topic: "Getallen en uitspraak",
 content: `
