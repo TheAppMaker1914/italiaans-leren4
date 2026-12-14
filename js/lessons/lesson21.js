@@ -1,6 +1,9 @@
 // Les 21
 window.lessons.push(
 {
+id: "it-021",
+category: "basic",
+order: 16,
 title: "Een langer gesprek voeren",
 topic: "Een gesprek in het dagelijks leven",
 content: `
