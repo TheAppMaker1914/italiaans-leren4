@@ -1,6 +1,9 @@
 // Les 09
 window.lessons.push(
 {
+id: "it-009",
+category: "basic",
+order: 9,
 title: "Getallen, dagen en maanden",
 topic: "Tijd en kalender",
 content: `
