@@ -2,12 +2,19 @@
 // OCTUNO - INTERACTIEVE RIVIERKAART
 // ========================================
 
+const riverTerrainPath =
+    "assets/worlds/italian/rivers/tuscany/terrain/";
+
+// ========================================
+// RIVIERKAART OPBOUWEN
+// ========================================
+
 function renderRiverMap() {
+
     const map = document.createElement("div");
     map.className = "river-map";
     map.id = "riverMap";
 
-    // Alle onderdelen van de Basisrivier verzamelen
     const locations = lessons
         .map((lesson, index) => ({ lesson, index }))
         .filter(item => item.lesson.riverId === "basic");
@@ -17,13 +24,15 @@ function renderRiverMap() {
     const padding = 140;
     const height = locations.length * spacing + padding * 2;
 
-    // Een automatisch kronkelend rivierpad maken
+    // Kronkelend rivierpad
+
     let riverPath = `M180 ${height}`;
 
     let y = height;
     let direction = 1;
 
     while (y > 0) {
+
         const nextY = Math.max(0, y - 360);
         const bend = 115 * direction;
 
@@ -37,32 +46,96 @@ function renderRiverMap() {
         direction *= -1;
     }
 
+    // Grafische lagen
+
     map.innerHTML = `
         <svg viewBox="0 0 ${width} ${height}"
              xmlns="http://www.w3.org/2000/svg">
+
+            <defs>
+
+                <!-- Grastextuur -->
+
+                <pattern id="riverGrassTexture"
+                         patternUnits="userSpaceOnUse"
+                         width="192"
+                         height="128">
+
+                    <image
+                        href="${riverTerrainPath}grass.png"
+                        width="192"
+                        height="128"
+                        preserveAspectRatio="none"/>
+
+                </pattern>
+
+                <!-- Watertextuur -->
+
+                <pattern id="riverWaterTexture"
+                         patternUnits="userSpaceOnUse"
+                         width="144"
+                         height="96">
+
+                    <image
+                        href="${riverTerrainPath}water.png"
+                        width="144"
+                        height="96"
+                        preserveAspectRatio="none"/>
+
+                </pattern>
+
+            </defs>
+
+            <!-- Achtergrondkleur -->
 
             <rect width="${width}"
                   height="${height}"
                   fill="#8FBF65"/>
 
-            <!-- Rivieroever -->
-            <path d="${riverPath}"
-                  fill="none"
-                  stroke="#E8D5A3"
-                  stroke-width="112"/>
+            <!-- Pixel-art gras -->
 
-            <!-- Water -->
+            <rect width="${width}"
+                  height="${height}"
+                  fill="url(#riverGrassTexture)"/>
+
+            <!-- Donkere buitenrand -->
+
             <path d="${riverPath}"
                   fill="none"
-                  stroke="#5298C5"
+                  stroke="#536B28"
+                  stroke-width="116"/>
+
+            <!-- Zand en aarde -->
+
+            <path d="${riverPath}"
+                  fill="none"
+                  stroke="#B99A65"
+                  stroke-width="108"/>
+
+            <!-- Blauwe ondergrond -->
+
+            <path d="${riverPath}"
+                  fill="none"
+                  stroke="#0759A0"
                   stroke-width="90"/>
 
-            <!-- Middenlijn van de rivier -->
+            <!-- Pixel-art water -->
+
+            <path d="${riverPath}"
+                  fill="none"
+                  stroke="url(#riverWaterTexture)"
+                  stroke-width="90"/>
+
+            <!-- Onzichtbare middenlijn -->
+
             <path id="riverCenterLine"
                   d="${riverPath}"
                   fill="none"
-                  stroke="#8DC8E8"
-                  stroke-width="40"/>
+                  stroke="none"/>
+
+            <!-- Stenen langs de oevers -->
+
+            <g id="riverStones"></g>
 
         </svg>
     `;
@@ -70,7 +143,12 @@ function renderRiverMap() {
     const path = map.querySelector("#riverCenterLine");
     const length = path.getTotalLength();
 
-    // Alle locaties op de middenlijn plaatsen
+    // Stenen toevoegen
+
+    renderRiverStones(map, path, length);
+
+    // Lesknoppen op de middenlijn plaatsen
+
     locations.forEach((location, position) => {
 
         const distance =
@@ -94,18 +172,139 @@ function renderRiverMap() {
         `;
 
         button.addEventListener("click", event => {
+
             event.preventDefault();
             event.stopPropagation();
 
             if (isUnlocked(location.index)) {
                 openLesson(location.index);
             }
+
         });
 
         map.appendChild(button);
+
     });
 
     return map;
+}
+
+// ========================================
+// VASTE WILLEKEURIGE VERDELING
+// ========================================
+
+function riverRandom(seed) {
+
+    const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+
+    return value - Math.floor(value);
+}
+
+// ========================================
+// STENEN LANGS DE RIVIEROEVERS
+// ========================================
+
+function renderRiverStones(map, path, length) {
+
+    const group = map.querySelector("#riverStones");
+
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    const stoneFiles = [
+        "stone-01.png",
+        "stone-02.png",
+        "stone-03.png"
+    ];
+
+    const stoneSpacing = 23;
+    const bankDistance = 49;
+
+    const fragment = document.createDocumentFragment();
+
+    let counter = 0;
+
+    for (
+        let distance = 8;
+        distance < length;
+        distance += stoneSpacing
+    ) {
+
+        const point = path.getPointAtLength(distance);
+
+        const previous = path.getPointAtLength(
+            Math.max(0, distance - 2)
+        );
+
+        const next = path.getPointAtLength(
+            Math.min(length, distance + 2)
+        );
+
+        const dx = next.x - previous.x;
+        const dy = next.y - previous.y;
+
+        const magnitude = Math.hypot(dx, dy);
+
+        if (magnitude === 0) continue;
+
+        // Richting loodrecht op de rivier
+
+        const normalX = -dy / magnitude;
+        const normalY = dx / magnitude;
+
+        // Beide rivieroevers
+
+        [-1, 1].forEach(side => {
+
+            counter++;
+
+            const variation =
+                (riverRandom(counter + 10) - 0.5) * 6;
+
+            const offset = bankDistance + variation;
+
+            const stoneX =
+                point.x + normalX * offset * side;
+
+            const stoneY =
+                point.y + normalY * offset * side;
+
+            const size =
+                23 + riverRandom(counter + 20) * 9;
+
+            const fileIndex = Math.floor(
+                riverRandom(counter + 30) * stoneFiles.length
+            );
+
+            const stone = document.createElementNS(
+                svgNS,
+                "image"
+            );
+
+            stone.setAttribute(
+                "href",
+                riverTerrainPath + stoneFiles[fileIndex]
+            );
+
+            stone.setAttribute("x", stoneX - size / 2);
+            stone.setAttribute("y", stoneY - size / 2);
+
+            stone.setAttribute("width", size);
+            stone.setAttribute("height", size);
+
+            stone.setAttribute(
+                "preserveAspectRatio",
+                "xMidYMid meet"
+            );
+
+            stone.setAttribute("class", "river-stone");
+
+            fragment.appendChild(stone);
+
+        });
+
+    }
+
+    group.appendChild(fragment);
 }
 
 // ========================================
@@ -162,6 +361,7 @@ function updateRiverMap() {
         );
 
         button.disabled = !unlocked;
+
     });
 }
 
@@ -176,10 +376,12 @@ function scrollToCurrentRiverLesson() {
         document.querySelector(".river-location.completed:last-of-type");
 
     if (target) {
+
         target.scrollIntoView({
             behavior: "auto",
             block: "center"
         });
+
     }
 }
 
@@ -196,6 +398,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         lessonList.before(renderRiverMap());
         updateRiverMap();
+
     }
 
     if (course) {
@@ -207,16 +410,24 @@ document.addEventListener("DOMContentLoaded", () => {
                 updateRiverMap();
 
                 requestAnimationFrame(() => {
+
                     requestAnimationFrame(() => {
+
                         scrollToCurrentRiverLesson();
+
                     });
+
                 });
+
             }
+
         });
 
         observer.observe(course, {
             attributes: true,
             attributeFilter: ["class"]
         });
+
     }
+
 });
