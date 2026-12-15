@@ -141,3 +141,9 @@
 .river-map .river-location:disabled {
     opacity: 1;
 }
+/* Rivierkaart achter de navigatiebalk houden */
+
+.river-map {
+    isolation: isolate;
+    z-index: 0;
+}
