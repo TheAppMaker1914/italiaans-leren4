@@ -22,3 +22,14 @@
     border-radius: 12px;
     background: var(--river-grass);
 }
+.river-map {
+    margin-bottom: 20px;
+    border: 3px solid var(--river-border);
+    box-sizing: border-box;
+}
+
+.river-map svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
