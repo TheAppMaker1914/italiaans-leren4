@@ -50,7 +50,32 @@ function renderRiverMap() {
 
         </svg>
     `;
+    const locations = [
+        { x: 65, y: 90, lesson: 0 },
+        { x: 40, y: 75, lesson: 1 },
+        { x: 20, y: 60, lesson: 2 },
+        { x: 55, y: 45, lesson: 3 },
+        { x: 85, y: 30, lesson: 4 }
+    ];
 
+    locations.forEach(location => {
+        const button = document.createElement("button");
+
+        button.className = "river-location";
+        button.style.left = location.x + "%";
+        button.style.top = location.y + "%";
+
+        button.innerHTML = `
+            <img src="assets/icons/lesson.png"
+                 alt="Les ${location.lesson + 1}">
+        `;
+
+        button.addEventListener("click", () => {
+            openLesson(location.lesson);
+        });
+
+        map.appendChild(button);
+    });
     return map;
 }
 
