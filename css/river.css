@@ -57,13 +57,7 @@
     image-rendering: pixelated;
 }
 
-.river-location:hover {
-    transform: translate(-50%, -50%) scale(1.1);
-}
 
-.river-location:active {
-    transform: translate(-50%, -50%) scale(0.95);
-}
 .river-map svg {
     pointer-events: none;
 }
@@ -73,4 +67,35 @@
     z-index: 10;
     cursor: pointer;
     touch-action: manipulation;
+}
+/* Stabiele en volledig aanklikbare rivierknoppen */
+
+.river-map .river-location,
+.river-map .river-location:hover,
+.river-map .river-location:active,
+.river-map .river-location:focus {
+    position: absolute;
+    transform: translate(-50%, -50%) !important;
+    margin: 0 !important;
+    width: 58px;
+    height: 58px;
+    min-width: 58px;
+    min-height: 58px;
+    box-sizing: border-box;
+    transition: none !important;
+    animation: none !important;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.river-map .river-location img {
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.river-map .river-location::before,
+.river-map .river-location::after {
+    pointer-events: none;
 }
