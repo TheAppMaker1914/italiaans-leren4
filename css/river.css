@@ -27,12 +27,28 @@
     background: var(--river-grass);
     border: 3px solid var(--river-border);
     box-sizing: border-box;
+
+    isolation: isolate;
+    z-index: 0;
 }
+
+/* Grafische laag */
 
 .river-map svg {
     display: block;
     width: 100%;
     height: auto;
+    pointer-events: none;
+    image-rendering: pixelated;
+}
+
+.river-map svg image {
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+.river-stone {
+    image-rendering: pixelated;
     pointer-events: none;
 }
 
@@ -140,10 +156,4 @@
 
 .river-map .river-location:disabled {
     opacity: 1;
-}
-/* Rivierkaart achter de navigatiebalk houden */
-
-.river-map {
-    isolation: isolate;
-    z-index: 0;
 }
