@@ -365,6 +365,9 @@ function backToHome() {
 // ========================================
 
 function renderLessons() {
+        if (typeof updateRiverMap === "function") {
+        updateRiverMap();
+    }
     const list = document.getElementById("lessonList");
     if (!list) return;
 
