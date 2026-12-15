@@ -99,3 +99,36 @@
 .river-map .river-location::after {
     pointer-events: none;
 }
+.river-location-name {
+    position: absolute;
+    top: calc(100% + 9px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 110px;
+    padding: 5px;
+    background: #FFF4D6;
+    border: 2px solid #8B6B42;
+    border-radius: 5px;
+    color: #493921;
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: center;
+    white-space: normal;
+    pointer-events: none;
+}
+
+.river-map .river-location.completed {
+    border-color: #398B42;
+    background: #E5F4D6;
+}
+
+.river-map .river-location.locked {
+    background: #D9D5C9;
+    border-color: #9D998C;
+    cursor: not-allowed;
+}
+
+.river-map .river-location:disabled {
+    opacity: 1;
+}
