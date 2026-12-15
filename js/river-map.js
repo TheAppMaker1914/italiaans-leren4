@@ -65,10 +65,12 @@ function renderRiverMap() {
         button.style.left = location.x + "%";
         button.style.top = location.y + "%";
 
-        button.innerHTML = `
-            <img src="assets/icons/lesson.png"
-                 alt="Les ${location.lesson + 1}">
-        `;
+        button.dataset.lessonIndex = location.lesson;
+
+button.innerHTML = `
+    <img src="assets/icons/lesson.png" alt="">
+    <span class="river-location-name"></span>
+`;
 
         button.type = "button";
 
@@ -91,5 +93,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (lessonList && !document.getElementById("riverMap")) {
         lessonList.before(renderRiverMap());
+        updateRiverMap();
     }
 });
+function updateRiverMap() {
+    document.querySelectorAll(".river-location")
+        .forEach(button => {
+
+        const index = Number(button.dataset.lessonIndex);
+        const lesson = lessons[index];
+
+        if (!lesson) return;
+
+        const completed = completedLessons.includes(index);
+        const unlocked = isUnlocked(index);
+
+        let icon = "lesson.png";
+
+        if (!unlocked) {
+            icon = "lesson-locked.png";
+        } else if (completed) {
+            icon = "lesson-complete.png";
+        }
+
+        button.querySelector("img").src =
+            "assets/icons/" + icon;
+
+        button.querySelector(".river-location-name")
+            .textContent = lesson.title;
+
+        button.setAttribute("aria-label", lesson.title);
+
+        button.classList.toggle("completed", completed);
+        button.classList.toggle("locked", !unlocked);
+
+        button.disabled = !unlocked;
+    });
+}
