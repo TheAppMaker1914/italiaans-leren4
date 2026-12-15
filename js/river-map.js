@@ -70,9 +70,16 @@ function renderRiverMap() {
                  alt="Les ${location.lesson + 1}">
         `;
 
-        button.addEventListener("click", () => {
-            openLesson(location.lesson);
-        });
+        button.type = "button";
+
+button.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    console.log("Les aangeklikt:", location.lesson);
+
+    openLesson(location.lesson);
+});
 
         map.appendChild(button);
     });
