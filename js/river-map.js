@@ -170,7 +170,10 @@ function renderRiverMap() {
         const distance =
             length * (position + 1) / (locations.length + 1);
 
-        const point = path.getPointAtLength(distance);
+        const point = riverCityPoint(
+    map,
+    path.getPointAtLength(distance)
+);
 
         const button = document.createElement("button");
 
@@ -323,10 +326,14 @@ function renderRiverStones(map, path, length) {
 // HORIZONTALE CHECKPOINTBRUGGEN
 // ========================================
 
+
+// ========================================
+// CHECKPOINTBRUGGEN EN GROTE RIVIERSTAD
+// ========================================
+
 function renderRiverBridges(map, path, length, locations) {
 
     const group = map.querySelector("#riverBridges");
-
     const svgNS = "http://www.w3.org/2000/svg";
 
     const bridgeWidth = 170;
@@ -334,14 +341,76 @@ function renderRiverBridges(map, path, length, locations) {
 
     locations.forEach((location, position) => {
 
-        if (location.lesson.type !== "checkpoint-test") {
-            return;
-        }
+        if (location.lesson.type !== "checkpoint-test") return;
 
         const distance =
             length * (position + 1) / (locations.length + 1);
 
         const point = path.getPointAtLength(distance);
+
+        // ========================================
+        // GROTE RIVIERPROEF - VESTINGSTAD
+        // ========================================
+
+        if (
+            location.lesson.isRiverFinal &&
+            location.lesson.riverId === "basic"
+        ) {
+
+            const city = document.createElementNS(
+                svgNS,
+                "image"
+            );
+
+            city.id = "riverFinalCity";
+
+            city.setAttribute(
+                "href",
+                riverTerrainPath + "river-city-01.png"
+            );
+
+            city.setAttribute("x", 5);
+            city.setAttribute("y", point.y - 166);
+
+            city.setAttribute("width", 350);
+            city.setAttribute("height", 228);
+
+            city.setAttribute(
+                "preserveAspectRatio",
+                "none"
+            );
+
+            city.setAttribute(
+                "pointer-events",
+                "none"
+            );
+
+            // De stad boven het bestaande landschap plaatsen.
+
+            map.querySelector("svg").appendChild(city);
+
+            return;
+
+        }
+
+        // ========================================
+        // NORMALE BRUGWACHTERSPROEVEN
+        // ========================================
+
+        const previous = path.getPointAtLength(
+            Math.max(0, distance - 2)
+        );
+
+        const next = path.getPointAtLength(
+            Math.min(length, distance + 2)
+        );
+
+        const dx = next.x - previous.x;
+        const dy = next.y - previous.y;
+
+        if (Math.hypot(dx, dy) === 0) return;
+
+        const angle = 0;
 
         const bridge = document.createElementNS(
             svgNS,
@@ -353,8 +422,15 @@ function renderRiverBridges(map, path, length, locations) {
             riverTerrainPath + "bridge-01.png"
         );
 
-        bridge.setAttribute("x", point.x - bridgeWidth / 2);
-        bridge.setAttribute("y", point.y - bridgeHeight / 2);
+        bridge.setAttribute(
+            "x",
+            point.x - bridgeWidth / 2
+        );
+
+        bridge.setAttribute(
+            "y",
+            point.y - bridgeHeight / 2
+        );
 
         bridge.setAttribute("width", bridgeWidth);
         bridge.setAttribute("height", bridgeHeight);
@@ -364,12 +440,71 @@ function renderRiverBridges(map, path, length, locations) {
             "xMidYMid meet"
         );
 
+        bridge.setAttribute(
+            "transform",
+            `rotate(${angle} ${point.x} ${point.y})`
+        );
+
         bridge.setAttribute("class", "river-bridge");
 
         group.appendChild(bridge);
 
     });
+
 }
+
+
+// ========================================
+// POSITIE IN HET STADSKANAAL
+// ========================================
+
+function riverCityPoint(map, point) {
+
+    const city = map.querySelector("#riverFinalCity");
+
+    if (!city) return point;
+
+    const x = Number(city.getAttribute("x"));
+    const y = Number(city.getAttribute("y"));
+
+    const width = Number(city.getAttribute("width"));
+    const height = Number(city.getAttribute("height"));
+
+    const progress = (point.y - y) / height;
+
+    if (progress < 0 || progress > 1) return point;
+
+    // De middenlijn van het nieuwe stadskanaal.
+
+    const canal = [
+
+        .50, .49, .46, .47, .49, .53,
+        .57, .62, .65, .64, .60
+
+    ];
+
+    const step = progress * (canal.length - 1);
+
+    const index = Math.min(
+        canal.length - 2,
+        Math.floor(step)
+    );
+
+    const fraction = step - index;
+
+    const center =
+        canal[index] +
+        (canal[index + 1] - canal[index]) * fraction;
+
+    return {
+
+        x: x + width * center,
+        y: point.y
+
+    };
+
+}
+
 
 // ========================================
 // HORIZONTALE TAALHAVENS
@@ -1292,7 +1427,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         function setPosition(distance) {
 
-            const point = path.getPointAtLength(distance);
+    const point = riverCityPoint(
+        map,
+        path.getPointAtLength(distance)
+    );
 
             group.setAttribute(
                 "transform",
