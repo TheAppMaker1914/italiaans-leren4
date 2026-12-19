@@ -1,3 +1,4 @@
+
 // ========================================
 // OCTUNO - INTERACTIEVE RIVIERKAART
 // ========================================
@@ -98,33 +99,19 @@ function renderRiverMap() {
                   height="${height}"
                   fill="url(#riverGrassTexture)"/>
 
-            <!-- Donkere buitenrand -->
-
-            <path d="${riverPath}"
-                  fill="none"
-                  stroke="#536B28"
-                  stroke-width="116"/>
-
-            <!-- Zand en aarde -->
-
-            <path d="${riverPath}"
-                  fill="none"
-                  stroke="#B99A65"
-                  stroke-width="108"/>
-
             <!-- Blauwe ondergrond -->
 
             <path d="${riverPath}"
                   fill="none"
                   stroke="#0759A0"
-                  stroke-width="90"/>
+                  stroke-width="98"/>
 
             <!-- Pixel-art water -->
 
             <path d="${riverPath}"
                   fill="none"
                   stroke="url(#riverWaterTexture)"
-                  stroke-width="90"/>
+                  stroke-width="98"/>
 
             <!-- Onzichtbare middenlijn -->
 
@@ -137,15 +124,20 @@ function renderRiverMap() {
 
             <g id="riverStones"></g>
 
+            <!-- Bomen op het landschap -->
+
+            <g id="riverTrees"></g>
+
         </svg>
     `;
 
     const path = map.querySelector("#riverCenterLine");
     const length = path.getTotalLength();
 
-    // Stenen toevoegen
+    // Stenen en bomen toevoegen
 
     renderRiverStones(map, path, length);
+    renderRiverTrees(map, path, length, width, height);
 
     // Lesknoppen op de middenlijn plaatsen
 
@@ -300,6 +292,146 @@ function renderRiverStones(map, path, length) {
 
             fragment.appendChild(stone);
 
+        });
+
+    }
+
+    group.appendChild(fragment);
+}
+
+// ========================================
+// BOMEN OP HET LANDSCHAP
+// ========================================
+
+function renderRiverTrees(map, path, length, width, height) {
+
+    const group = map.querySelector("#riverTrees");
+
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    // Beschikbare boomsoorten
+
+    const treeFiles = [
+        "tree-01.png",
+        "tree-01.png",
+        "tree-01.png",
+        "tree-02.png",
+        "tree-03.png"
+    ];
+
+    // Instellingen voor de bomen
+
+    const minTreeSize = 45;
+    const maxTreeSize = 75;
+
+    const treeSpacing = 8;
+    const riverClearance = 85;
+
+    const treeAttempts = Math.ceil(height / 12);
+
+    // Rivierpunten verzamelen
+
+    const samples = [];
+
+    for (let d = 0; d < length; d += 5) {
+
+        samples.push(path.getPointAtLength(d));
+
+    }
+
+    samples.push(path.getPointAtLength(length));
+
+    // Geplaatste bomen onthouden
+
+    const placed = [];
+
+    const fragment = document.createDocumentFragment();
+
+    for (let i = 1; i <= treeAttempts; i++) {
+
+        // Willekeurige boomgrootte
+
+        const size =
+            minTreeSize +
+            riverRandom(i * 7 + 1) *
+            (maxTreeSize - minTreeSize);
+
+        // Willekeurige positie
+
+        const x =
+            size / 2 + 5 +
+            riverRandom(i * 7 + 2) *
+            (width - size - 10);
+
+        const y =
+            size / 2 + 5 +
+            riverRandom(i * 7 + 3) *
+            (height - size - 10);
+
+        // Voorkomen dat bomen in de rivier staan
+
+        const tooCloseToRiver = samples.some(point => {
+
+            return Math.hypot(
+                point.x - x,
+                point.y - y
+            ) < riverClearance + size / Math.SQRT2;
+
+        });
+
+        if (tooCloseToRiver) continue;
+
+        // Voorkomen dat bomen elkaar overlappen
+
+        const overlapsTree = placed.some(tree => {
+
+            return (
+                Math.abs(tree.x - x) <
+                    (tree.size + size) / 2 + treeSpacing
+                &&
+                Math.abs(tree.y - y) <
+                    (tree.size + size) / 2 + treeSpacing
+            );
+
+        });
+
+        if (overlapsTree) continue;
+
+        // Boomsoort kiezen
+
+        const fileIndex = Math.floor(
+            riverRandom(i * 7 + 4) * treeFiles.length
+        );
+
+        const tree = document.createElementNS(
+            svgNS,
+            "image"
+        );
+
+        tree.setAttribute(
+            "href",
+            riverTerrainPath + treeFiles[fileIndex]
+        );
+
+        tree.setAttribute("x", x - size / 2);
+        tree.setAttribute("y", y - size / 2);
+
+        tree.setAttribute("width", size);
+        tree.setAttribute("height", size);
+
+        tree.setAttribute(
+            "preserveAspectRatio",
+            "xMidYMax meet"
+        );
+
+        tree.setAttribute("class", "river-tree");
+
+        fragment.appendChild(tree);
+
+        placed.push({
+            x: x,
+            y: y,
+            size: size
         });
 
     }
