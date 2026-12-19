@@ -2020,31 +2020,32 @@ function renderHolidayWorld(map, path, length, width, height, locations) {
         return node;
     };
 
-    // Zandstroken langs het bestaande water. De bestaande steen- en
-    // watertextuur blijft gebruikt, zodat stad en rivier mooi aansluiten.
-    const sand = el("pattern", {
-        id: "holidayBeachSand", patternUnits: "userSpaceOnUse",
-        width: 24, height: 24
-    });
-    sand.append(el("rect", { width: 24, height: 24, fill: "#E8CC91" }));
-    for (let i = 0; i < 16; i++) {
-        sand.append(el("rect", {
-            x: Math.floor(riverRandom(3000 + i) * 24),
-            y: Math.floor(riverRandom(3100 + i) * 24),
-            width: i % 4 === 0 ? 2 : 1, height: 1,
-            fill: i % 3 === 0 ? "#F7E5B6" : "#D4B67D",
-            opacity: 0.6
-        }));
-    }
-    defs.append(sand);
+// ========================================
+// VAKANTIERIVIER - ZAND EN SCHELPJES
+// ========================================
 
-    const shoreline = el("path", {
-        d: path.getAttribute("d"), stroke: "url(#holidayBeachSand)",
-        fill: "none", "stroke-width": 154,
-        "stroke-linecap": "round", "stroke-linejoin": "round"
-    });
-    const firstWater = svg.querySelector('path[stroke="#0759A0"]');
-    svg.insertBefore(shoreline, firstWater || path);
+const ground = svg.querySelector("#riverGrassTexture");
+
+const groundImage = ground.querySelector("image");
+
+ground.setAttribute("width", "192");
+ground.setAttribute("height", "192");
+
+groundImage.setAttribute(
+    "href",
+    assets + "sand-shells.png"
+);
+
+groundImage.setAttribute("width", "192");
+groundImage.setAttribute("height", "192");
+
+const background = svg.querySelector(
+    'rect[fill="#8FBF65"]'
+);
+
+if (background) {
+    background.setAttribute("fill", "#E8CC91");
+}
 
     // De negen sprites komen uit één transparant PNG-bestand.
     // Elke cel heeft een exacte afmeting van 418 × 418 pixels.
