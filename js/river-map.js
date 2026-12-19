@@ -325,7 +325,7 @@ function renderRiverBridges(map, path, length, locations) {
 
     const svgNS = "http://www.w3.org/2000/svg";
 
-    const bridgeWidth = 152;
+    const bridgeWidth = 170;
     const bridgeHeight = 64;
 
     locations.forEach((location, position) => {
@@ -356,8 +356,7 @@ function renderRiverBridges(map, path, length, locations) {
 
         // Brug loodrecht op de rivier draaien
 
-        const angle =
-            Math.atan2(dx, -dy) * 180 / Math.PI;
+        const angle = 0;
 
         const bridge = document.createElementNS(
             svgNS,
