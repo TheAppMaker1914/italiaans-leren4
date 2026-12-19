@@ -127,6 +127,7 @@ function renderRiverMap() {
             <!-- Bomen op het landschap -->
 
             <g id="riverTrees"></g>
+<g id="riverDecorations"></g>
 
         </svg>
     `;
@@ -138,6 +139,7 @@ function renderRiverMap() {
 
     renderRiverStones(map, path, length);
     renderRiverTrees(map, path, length, width, height);
+renderRiverDecorations(map, path, length, width, height, locations);
 
     // Lesknoppen op de middenlijn plaatsen
 
@@ -563,3 +565,159 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 });
+
+// ========================================
+// KLEINE LANDSCHAPSDECORATIES
+// ========================================
+
+function renderRiverDecorations(map, path, length, width, height, locations) {
+
+    const group = map.querySelector("#riverDecorations");
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    const types = [
+        { file: "bush-01.png", min: 22, max: 38 },
+        { file: "mushroom-01.png", min: 12, max: 22 },
+        { file: "stump-01.png", min: 20, max: 30 },
+        { file: "rock-01.png", min: 22, max: 38 }
+    ];
+
+    const decorationSpacing = 6;
+    const decorationsPerTree = 3;
+
+    const trees = map.querySelectorAll("#riverTrees image");
+    const target = Math.ceil(trees.length * decorationsPerTree);
+
+    const occupied = [];
+
+    // Bomen en oeverstenen als obstakels onthouden
+
+    map.querySelectorAll("#riverTrees image, #riverStones image")
+        .forEach(image => {
+
+            occupied.push({
+                x: Number(image.getAttribute("x")),
+                y: Number(image.getAttribute("y")),
+                w: Number(image.getAttribute("width")),
+                h: Number(image.getAttribute("height"))
+            });
+
+        });
+
+    // Extra ruimte rond de lesknoppen en lesnamen
+
+    locations.forEach((location, position) => {
+
+        const point = path.getPointAtLength(
+            length * (position + 1) / (locations.length + 1)
+        );
+
+        occupied.push({
+            x: point.x - 75,
+            y: point.y - 42,
+            w: 150,
+            h: 145
+        });
+
+    });
+
+    // Rivierpunten verzamelen
+
+    const samples = [];
+
+    for (let d = 0; d < length; d += 5) {
+        samples.push(path.getPointAtLength(d));
+    }
+
+    samples.push(path.getPointAtLength(length));
+
+    const fragment = document.createDocumentFragment();
+
+    let placed = 0;
+
+    // Decoraties plaatsen
+
+    for (let i = 0; i < Math.max(target * 35, 100); i++) {
+
+        if (placed >= target) break;
+
+        const seed = 100000 + i * 7;
+
+        const type = types[Math.floor(
+            riverRandom(seed + 1) * types.length
+        )];
+
+        const size = type.min +
+            riverRandom(seed + 2) * (type.max - type.min);
+
+        const x = 5 +
+            riverRandom(seed + 3) * (width - size - 10);
+
+        const y = 5 +
+            riverRandom(seed + 4) * (height - size - 10);
+
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+
+        // Voorkomen dat decoraties in het water staan
+
+        const inWater = samples.some(point =>
+            Math.hypot(point.x - cx, point.y - cy)
+                < 49 + 4 + size / Math.SQRT2
+        );
+
+        if (inWater) continue;
+
+        // Overlappingen voorkomen
+
+        const overlaps = occupied.some(item =>
+            x < item.x + item.w + decorationSpacing &&
+            x + size + decorationSpacing > item.x &&
+            y < item.y + item.h + decorationSpacing &&
+            y + size + decorationSpacing > item.y
+        );
+
+        if (overlaps) continue;
+
+        // Afbeelding toevoegen
+
+        const decoration = document.createElementNS(
+            svgNS,
+            "image"
+        );
+
+        decoration.setAttribute(
+            "href",
+            riverTerrainPath + type.file
+        );
+
+        decoration.setAttribute("x", x);
+        decoration.setAttribute("y", y);
+        decoration.setAttribute("width", size);
+        decoration.setAttribute("height", size);
+
+        decoration.setAttribute(
+            "preserveAspectRatio",
+            "xMidYMax meet"
+        );
+
+        decoration.setAttribute(
+            "class",
+            "river-decoration"
+        );
+
+        fragment.appendChild(decoration);
+
+        occupied.push({
+            x,
+            y,
+            w: size,
+            h: size
+        });
+
+        placed++;
+
+    }
+
+    group.appendChild(fragment);
+}
