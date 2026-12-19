@@ -1,3 +1,12 @@
+// ========================================
+// OCTUNO - ONTWIKKELAARSMODUS
+// ========================================
+
+const OCTUNO_TEST_PASSWORD = "BartLiktKont";
+
+const OCTUNO_TEST_MODE =
+    new URLSearchParams(window.location.search).get("test") === "1" &&
+    window.prompt("Voer het ontwikkelaarswachtwoord in:") === OCTUNO_TEST_PASSWORD;
 const lessons = window.lessons;
 
 const config = window.riverConfig;
@@ -230,7 +239,7 @@ function riverFinished(id) {
     return !!river && river.route.some(l => l.isRiverFinal && completedLessons.includes(lessons.indexOf(l)));
 }
 function riverUnlocked(river) {
-    if (new URLSearchParams(window.location.search).get("test") === "1") {
+    if (OCTUNO_TEST_MODE) {
     return true;
 }
     return !river.requiredRiver || riverFinished(river.requiredRiver);
@@ -302,7 +311,7 @@ function saveProgress() {
 
 
 function isUnlocked(index) {
-    if (new URLSearchParams(window.location.search).get("test") === "1") {
+    if (OCTUNO_TEST_MODE) {
     return true;
 }
     const lesson = lessons[index];
