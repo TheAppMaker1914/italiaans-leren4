@@ -1968,8 +1968,16 @@ window.octunoStartRiverMascot = startMascot;
                     .map(createChoice)
             );
 
-            junction.hidden =
-                window.octunoActiveRiver !== "basic";
+           junction.hidden = true;
+
+if (active?.id === "basic") {
+
+    renderIntegratedRiverJunction(
+        document.getElementById("riverMap"),
+        Array.from(junctionGrid.children)
+    );
+
+}
 
             chooser.querySelector(".octuno-river-grid")
                 .replaceChildren(
@@ -2182,3 +2190,567 @@ window.octunoStartRiverMascot = startMascot;
     }
 
 })();
+
+// ========================================
+// OCTUNO - RIVIERSPLITSING IN HET LANDSCHAP
+// ========================================
+
+function renderIntegratedRiverJunction(map, buttons) {
+
+    if (!map) return;
+
+    const svg = map.querySelector("svg");
+    const main = map.querySelector("#riverCenterLine");
+
+    if (!svg || !main) return;
+
+    const ns = "http://www.w3.org/2000/svg";
+    const extra = 260;
+    const old = svg.viewBox.baseVal;
+
+    function element(tag, attributes) {
+
+        const node = document.createElementNS(ns, tag);
+
+        Object.entries(attributes).forEach(([key, value]) => {
+
+            node.setAttribute(key, value);
+
+        });
+
+        return node;
+
+    }
+
+    // ========================================
+    // RIVIERKAART VERLENGEN
+    // ========================================
+
+    if (!map.querySelector("#integratedRiverFork")) {
+
+        const width = old.width;
+        const height = old.height;
+        const center = width / 2;
+
+        svg.setAttribute(
+            "viewBox",
+            `0 ${-extra} ${width} ${height + extra}`
+        );
+
+        // Bestaande lesknoppen op hun plek houden.
+
+        map.querySelectorAll(".river-location").forEach(button => {
+
+            const y =
+                parseFloat(button.style.top) / 100 * height;
+
+            button.style.top =
+                (y + extra) / (height + extra) * 100 + "%";
+
+        });
+
+        // ========================================
+        // GRASLANDSCHAP
+        // ========================================
+
+        const grass = element("g", {
+            id: "integratedRiverGrass"
+        });
+
+        [
+            "#8FBF65",
+            "url(#riverGrassTexture)"
+        ].forEach(fill => {
+
+            grass.append(element("rect", {
+
+                x: 0,
+                y: -extra,
+                width,
+                height: extra,
+                fill
+
+            }));
+
+        });
+
+        svg.insertBefore(
+            grass,
+            svg.querySelector("rect")
+        );
+
+        // ========================================
+        // RIVIERVERTAKKINGEN
+        // ========================================
+
+        const length = main.getTotalLength();
+
+        const end = main.getPointAtLength(length);
+
+        const before = main.getPointAtLength(
+            Math.max(0, length - 18)
+        );
+
+        const dx = end.x - before.x;
+        const dy = end.y - before.y;
+
+        const fork = element("g", {
+            id: "integratedRiverFork"
+        });
+
+        svg.insertBefore(
+            fork,
+            map.querySelector("#riverStones")
+        );
+
+        const routes = [
+
+            // Aansluiting op de Basisrivier.
+
+            {
+                width: 98,
+
+                d: `M${before.x} ${before.y}
+                    L${end.x} ${end.y}
+                    C${end.x + dx * 1.4}
+                     ${end.y + dy * 1.4}
+                     ${center} -58
+                     ${center} -97`
+            },
+
+            // Vakantierivier.
+
+            {
+                width: 64,
+
+                d: `M${center} -97
+                    C${center} -130
+                    55 -135
+                    55 -260`
+            },
+
+            // Werkrivier.
+
+            {
+                width: 64,
+
+                d: `M${center} -97
+                    V-260`
+            },
+
+            // Vrijetijdsrivier.
+
+            {
+                width: 64,
+
+                d: `M${center} -97
+                    C${center} -130
+                    305 -135
+                    305 -260`
+            }
+
+        ];
+
+        // Blauwe ondergrond.
+
+        routes.forEach(route => {
+
+            route.path = element("path", {
+
+                d: route.d,
+                fill: "none",
+                stroke: "#0759A0",
+                "stroke-width": route.width,
+                "stroke-linecap": "round"
+
+            });
+
+            fork.append(route.path);
+
+        });
+
+        // Bestaande pixel-art watertextuur.
+
+        routes.forEach(route => {
+
+            const water = route.path.cloneNode();
+
+            water.setAttribute(
+                "stroke",
+                "url(#riverWaterTexture)"
+            );
+
+            fork.append(water);
+
+        });
+
+        // ========================================
+        // OEVERSTENEN
+        // ========================================
+
+        function sample(path, start = 0) {
+
+            const total = path.getTotalLength();
+            const points = [];
+
+            for (let d = start; d < total; d += 3) {
+
+                points.push(path.getPointAtLength(d));
+
+            }
+
+            points.push(path.getPointAtLength(total));
+
+            return points;
+
+        }
+
+        routes.forEach(route => {
+
+            route.points = sample(route.path);
+
+        });
+
+        const original = {
+
+            width: 98,
+
+            points: sample(
+                main,
+                Math.max(0, length - 200)
+            )
+
+        };
+
+        // Controleren of een positie in het water ligt.
+
+        function inWater(x, y, route, margin = 0) {
+
+            return route.points.some(p =>
+
+                Math.hypot(p.x - x, p.y - y)
+                    < route.width / 2 + margin
+
+            );
+
+        }
+
+        // Oude stenen op de aansluiting verwijderen.
+
+        map.querySelectorAll("#riverStones image")
+            .forEach(stone => {
+
+                const x =
+                    Number(stone.getAttribute("x")) +
+                    Number(stone.getAttribute("width")) / 2;
+
+                const y =
+                    Number(stone.getAttribute("y")) +
+                    Number(stone.getAttribute("height")) / 2;
+
+                if (
+                    y < 65 &&
+                    routes.some(route =>
+                        inWater(x, y, route, -5)
+                    )
+                ) {
+
+                    stone.remove();
+
+                }
+
+            });
+
+        const banks = element("g", {
+            id: "integratedForkStones"
+        });
+
+        const placed = [];
+
+        routes.forEach((route, index) => {
+
+            const path = route.path;
+            const total = path.getTotalLength();
+
+            for (let d = 7; d < total; d += 15) {
+
+                const p = path.getPointAtLength(d);
+
+                const a = path.getPointAtLength(
+                    Math.max(0, d - 2)
+                );
+
+                const b = path.getPointAtLength(
+                    Math.min(total, d + 2)
+                );
+
+                const l = Math.hypot(
+                    b.x - a.x,
+                    b.y - a.y
+                );
+
+                if (!l) continue;
+
+                [-1, 1].forEach(side => {
+
+                    const x =
+                        p.x - (b.y - a.y) / l *
+                        route.width / 2 * side;
+
+                    const y =
+                        p.y + (b.x - a.x) / l *
+                        route.width / 2 * side;
+
+                    // Geen stenen midden in een zijrivier.
+
+                    if (routes.some(other =>
+
+                        other !== route &&
+                        inWater(x, y, other, -3)
+
+                    )) return;
+
+                    if (
+                        inWater(x, y, original, -3)
+                    ) return;
+
+                    // Voorkom dubbele stenen.
+
+                    if (placed.some(q =>
+
+                        Math.hypot(q.x - x, q.y - y) < 11
+
+                    )) return;
+
+                    const seed =
+                        d + index * 1000 + side * 31;
+
+                    const size =
+                        23 + riverRandom(seed) * 6;
+
+                    const file =
+                        1 + Math.floor(
+                            riverRandom(seed + 8) * 3
+                        );
+
+                    banks.append(element("image", {
+
+                        href:
+                            riverTerrainPath +
+                            `stone-0${file}.png`,
+
+                        x: x - size / 2,
+                        y: y - size / 2,
+
+                        width: size,
+                        height: size,
+
+                        class: "river-stone"
+
+                    }));
+
+                    placed.push({ x, y });
+
+                });
+
+            }
+
+        });
+
+        svg.insertBefore(
+            banks,
+            map.querySelector("#riverBridges")
+        );
+
+        // ========================================
+        // BOMEN ROND DE RIVIERSPLITSING
+        // ========================================
+
+        [
+
+            [118, -232, 34, "tree-02.png"],
+            [242, -231, 34, "tree-02.png"],
+            [40, -74, 42, "tree-01.png"],
+            [320, -74, 42, "tree-01.png"]
+
+        ].forEach(([x, y, size, file]) => {
+
+            // Bomen mogen niet in het water staan.
+
+            if (routes.some(route =>
+
+                inWater(x, y, route, size / 2 + 5)
+
+            )) return;
+
+            banks.append(element("image", {
+
+                href: riverTerrainPath + file,
+
+                x: x - size / 2,
+                y: y - size / 2,
+
+                width: size,
+                height: size
+
+            }));
+
+        });
+
+    }
+
+    // ========================================
+    // STIJL VAN DE RIVIERKEUZEKNOPPEN
+    // ========================================
+
+    if (!document.getElementById("integratedForkStyle")) {
+
+        const style = document.createElement("style");
+
+        style.id = "integratedForkStyle";
+
+        style.textContent = `
+
+            #riverMap .river-branch-choice {
+
+                position: absolute !important;
+
+                transform:
+                    translate(-50%, -50%) !important;
+
+                margin: 0 !important;
+
+                width: 46px;
+                height: 46px;
+
+                min-width: 46px;
+                min-height: 46px;
+
+                padding: 8px !important;
+
+                border-radius: 50% !important;
+
+                border:
+                    3px solid #D5A33E !important;
+
+                background:
+                    #FFF4D6 !important;
+
+                box-shadow:
+                    0 3px 0 #654A30 !important;
+
+                z-index: 12;
+
+            }
+
+            #riverMap .river-branch-choice:disabled {
+
+                opacity: 1;
+
+                border-color:
+                    #9D998C !important;
+
+                background:
+                    #D9D5C9 !important;
+
+            }
+
+            .river-branch-choice img {
+
+                width: 100%;
+                height: 100%;
+
+                object-fit: contain;
+                image-rendering: pixelated;
+
+                pointer-events: none;
+
+            }
+
+            .river-branch-choice .river-branch-name {
+
+                position: absolute;
+
+                top: calc(100% + 6px);
+                left: 50%;
+
+                transform: translateX(-50%);
+
+                width: min(105px, 30vw);
+
+                box-sizing: border-box;
+
+                background: #FFF4D6;
+
+                border: 2px solid #8B6B42;
+                border-radius: 5px;
+
+                padding: 5px 2px;
+
+                font-size: 11px;
+                line-height: 1.3;
+
+                overflow-wrap: anywhere;
+
+                pointer-events: none;
+
+            }
+
+        `;
+
+        document.head.append(style);
+
+    }
+
+    // ========================================
+    // RIVIERKNOPPEN OP HET WATER PLAATSEN
+    // ========================================
+
+    map.querySelectorAll(".river-branch-choice")
+        .forEach(button => button.remove());
+
+    const view = svg.viewBox.baseVal;
+
+    Array.from(buttons).forEach((button, index) => {
+
+        const name = button.children[1].textContent;
+        const status = button.children[2].textContent;
+
+        button.classList.add("river-branch-choice");
+
+        button.setAttribute(
+            "aria-label",
+            name + ". " + status
+        );
+
+        button.title = status;
+
+        button.style.left = (
+            [55, 180, 305][index] /
+            view.width * 100
+        ) + "%";
+
+        button.style.top = (
+            50 / view.height * 100
+        ) + "%";
+
+        button.innerHTML = `
+
+            <img src="assets/icons/${
+                button.disabled
+                    ? "lesson-locked.png"
+                    : "lesson.png"
+            }" alt="">
+
+            <span class="river-branch-name"></span>
+
+        `;
+
+        button.querySelector(".river-branch-name")
+            .textContent = name;
+
+        map.append(button);
+
+    });
+
+}
