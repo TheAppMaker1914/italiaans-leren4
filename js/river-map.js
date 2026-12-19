@@ -87,26 +87,22 @@ function renderRiverMap() {
 
             </defs>
 
-            <!-- Achtergrondkleur -->
+            <!-- Achtergrond -->
 
             <rect width="${width}"
                   height="${height}"
                   fill="#8FBF65"/>
 
-            <!-- Pixel-art gras -->
-
             <rect width="${width}"
                   height="${height}"
                   fill="url(#riverGrassTexture)"/>
 
-            <!-- Blauwe ondergrond -->
+            <!-- Rivier -->
 
             <path d="${riverPath}"
                   fill="none"
                   stroke="#0759A0"
                   stroke-width="98"/>
-
-            <!-- Pixel-art water -->
 
             <path d="${riverPath}"
                   fill="none"
@@ -124,6 +120,8 @@ function renderRiverMap() {
 
             <g id="riverStones"></g>
             <g id="riverBridges"></g>
+            <g id="riverHarbors"></g>
+            <g id="riverTowns"></g>
             <g id="riverTrees"></g>
             <g id="riverLandmarks"></g>
             <g id="riverDecorations"></g>
@@ -140,6 +138,14 @@ function renderRiverMap() {
 
     renderRiverBridges(
         map, path, length, locations
+    );
+
+    renderRiverHarbors(
+        map, path, length, width, locations
+    );
+
+    renderRiverTowns(
+        map, path, length, width, height, locations
     );
 
     renderRiverTrees(
@@ -254,12 +260,8 @@ function renderRiverStones(map, path, length) {
 
         if (magnitude === 0) continue;
 
-        // Richting loodrecht op de rivier
-
         const normalX = -dy / magnitude;
         const normalY = dx / magnitude;
-
-        // Beide rivieroevers
 
         [-1, 1].forEach(side => {
 
@@ -295,7 +297,6 @@ function renderRiverStones(map, path, length) {
 
             stone.setAttribute("x", stoneX - size / 2);
             stone.setAttribute("y", stoneY - size / 2);
-
             stone.setAttribute("width", size);
             stone.setAttribute("height", size);
 
@@ -316,7 +317,7 @@ function renderRiverStones(map, path, length) {
 }
 
 // ========================================
-// CHECKPOINTBRUGGEN
+// HORIZONTALE CHECKPOINTBRUGGEN
 // ========================================
 
 function renderRiverBridges(map, path, length, locations) {
@@ -330,8 +331,6 @@ function renderRiverBridges(map, path, length, locations) {
 
     locations.forEach((location, position) => {
 
-        // Alleen bruggen bij checkpointtoetsen
-
         if (location.lesson.type !== "checkpoint-test") {
             return;
         }
@@ -340,23 +339,6 @@ function renderRiverBridges(map, path, length, locations) {
             length * (position + 1) / (locations.length + 1);
 
         const point = path.getPointAtLength(distance);
-
-        const previous = path.getPointAtLength(
-            Math.max(0, distance - 2)
-        );
-
-        const next = path.getPointAtLength(
-            Math.min(length, distance + 2)
-        );
-
-        const dx = next.x - previous.x;
-        const dy = next.y - previous.y;
-
-        if (Math.hypot(dx, dy) === 0) return;
-
-        // Brug loodrecht op de rivier draaien
-
-        const angle = 0;
 
         const bridge = document.createElementNS(
             svgNS,
@@ -379,14 +361,256 @@ function renderRiverBridges(map, path, length, locations) {
             "xMidYMid meet"
         );
 
-        bridge.setAttribute(
-            "transform",
-            `rotate(${angle} ${point.x} ${point.y})`
-        );
-
         bridge.setAttribute("class", "river-bridge");
 
         group.appendChild(bridge);
+
+    });
+}
+
+// ========================================
+// HORIZONTALE TAALHAVENS
+// ========================================
+
+function renderRiverHarbors(
+    map, path, length, width, locations
+) {
+
+    const group = map.querySelector("#riverHarbors");
+
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    const harborWidth = 104;
+    const harborHeight = 68;
+    const harborOffset = 16;
+
+    locations.forEach((location, position) => {
+
+        // Alleen bij samenvattingen
+
+        if (location.lesson.type !== "review") return;
+
+        const distance =
+            length * (position + 1) / (locations.length + 1);
+
+        const point = path.getPointAtLength(distance);
+
+        // Kies de oever met de meeste beschikbare ruimte
+
+        const side = point.x >= width / 2 ? -1 : 1;
+
+        const centerX =
+            point.x + side * (harborOffset + harborWidth / 2);
+
+        const centerY = point.y - 6;
+
+        const harbor = document.createElementNS(
+            svgNS,
+            "image"
+        );
+
+        harbor.setAttribute(
+            "href",
+            riverTerrainPath + "harbor-01.png"
+        );
+
+        harbor.setAttribute("x", centerX - harborWidth / 2);
+        harbor.setAttribute("y", centerY - harborHeight / 2);
+
+        harbor.setAttribute("width", harborWidth);
+        harbor.setAttribute("height", harborHeight);
+
+        harbor.setAttribute(
+            "preserveAspectRatio",
+            "xMidYMid meet"
+        );
+
+        // Steiger spiegelen op de rechteroever
+
+        if (side === 1) {
+
+            harbor.setAttribute(
+                "transform",
+                `translate(${2 * centerX} 0) scale(-1 1)`
+            );
+
+        }
+
+        harbor.setAttribute("class", "river-harbor");
+
+        group.appendChild(harbor);
+
+    });
+}
+
+// ========================================
+// DORPJES BIJ DE TAALHAVENS
+// ========================================
+
+function renderRiverTowns(
+    map, path, length, width, height, locations
+) {
+
+    const group = map.querySelector("#riverTowns");
+
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    const townSize = 96;
+    const minTownSize = 72;
+    const townSpacing = 5;
+
+    // Bestaande objecten als obstakels onthouden
+
+    const occupied = Array.from(map.querySelectorAll(
+        "#riverStones image, #riverBridges image, #riverHarbors image"
+    )).map(image => ({
+
+        x: Number(image.getAttribute("x")),
+        y: Number(image.getAttribute("y")),
+        w: Number(image.getAttribute("width")),
+        h: Number(image.getAttribute("height"))
+
+    }));
+
+    // Rivierpunten verzamelen
+
+    const samples = [];
+
+    for (let d = 0; d < length; d += 5) {
+
+        samples.push(path.getPointAtLength(d));
+
+    }
+
+    samples.push(path.getPointAtLength(length));
+
+    // Lesknoppen en labels vrijhouden
+
+    locations.forEach((location, position) => {
+
+        const point = path.getPointAtLength(
+            length * (position + 1) / (locations.length + 1)
+        );
+
+        occupied.push({
+            x: point.x - 75,
+            y: point.y - 42,
+            w: 150,
+            h: 145
+        });
+
+    });
+
+    // Dorpjes plaatsen bij samenvattingen
+
+    locations.forEach((location, position) => {
+
+        if (location.lesson.type !== "review") return;
+
+        const point = path.getPointAtLength(
+            length * (position + 1) / (locations.length + 1)
+        );
+
+        const side = point.x >= width / 2 ? -1 : 1;
+
+        // Zoek een geschikte plek naast de haven
+
+        for (
+            let size = townSize;
+            size >= minTownSize;
+            size -= 8
+        ) {
+
+            const w = size;
+            const h = size * 0.8;
+
+            for (
+                const dy of [-75, 75, -100, 100, -125, 125]
+            ) {
+
+                for (
+                    const offset of [124, 142, 106, 160, 88]
+                ) {
+
+                    const x =
+                        point.x + side * offset - w / 2;
+
+                    const y =
+                        point.y + dy - h / 2;
+
+                    // Binnen de kaart blijven
+
+                    if (
+                        x < 5 ||
+                        y < 5 ||
+                        x + w > width - 5 ||
+                        y + h > height - 5
+                    ) continue;
+
+                    // Voorkomen dat dorpjes in het water staan
+
+                    const inWater = samples.some(p =>
+
+                        Math.hypot(
+                            Math.max(x - p.x, 0, p.x - x - w),
+                            Math.max(y - p.y, 0, p.y - y - h)
+                        ) < 53
+
+                    );
+
+                    if (inWater) continue;
+
+                    // Overlappingen voorkomen
+
+                    const overlaps = occupied.some(item =>
+
+                        x < item.x + item.w + townSpacing &&
+                        x + w + townSpacing > item.x &&
+                        y < item.y + item.h + townSpacing &&
+                        y + h + townSpacing > item.y
+
+                    );
+
+                    if (overlaps) continue;
+
+                    // Dorpje toevoegen
+
+                    const town = document.createElementNS(
+                        svgNS,
+                        "image"
+                    );
+
+                    town.setAttribute(
+                        "href",
+                        riverTerrainPath + "town-01.png"
+                    );
+
+                    town.setAttribute("x", x);
+                    town.setAttribute("y", y);
+
+                    town.setAttribute("width", w);
+                    town.setAttribute("height", h);
+
+                    town.setAttribute(
+                        "preserveAspectRatio",
+                        "xMidYMax meet"
+                    );
+
+                    town.setAttribute("class", "river-town");
+
+                    group.appendChild(town);
+
+                    occupied.push({ x, y, w, h });
+
+                    return;
+
+                }
+
+            }
+
+        }
+
+        // Bij onvoldoende ruimte blijft alleen de haven staan.
 
     });
 }
@@ -431,18 +655,27 @@ function renderRiverTrees(map, path, length, width, height) {
 
     const placed = [];
 
+    // Havens en dorpjes vrijhouden
+
+    const harbors = Array.from(map.querySelectorAll(
+        "#riverHarbors image, #riverTowns image"
+    )).map(image => ({
+
+        x: Number(image.getAttribute("x")),
+        y: Number(image.getAttribute("y")),
+        w: Number(image.getAttribute("width")),
+        h: Number(image.getAttribute("height"))
+
+    }));
+
     const fragment = document.createDocumentFragment();
 
     for (let i = 1; i <= treeAttempts; i++) {
-
-        // Willekeurige boomgrootte
 
         const size =
             minTreeSize +
             riverRandom(i * 7 + 1) *
             (maxTreeSize - minTreeSize);
-
-        // Willekeurige positie
 
         const x =
             size / 2 + 5 +
@@ -454,7 +687,7 @@ function renderRiverTrees(map, path, length, width, height) {
             riverRandom(i * 7 + 3) *
             (height - size - 10);
 
-        // Afstand tot de rivier controleren
+        // Afstand tot de rivier
 
         const tooCloseToRiver = samples.some(point =>
 
@@ -467,7 +700,7 @@ function renderRiverTrees(map, path, length, width, height) {
 
         if (tooCloseToRiver) continue;
 
-        // Overlappingen voorkomen
+        // Overlappingen met andere bomen
 
         const overlapsTree = placed.some(tree =>
 
@@ -480,6 +713,19 @@ function renderRiverTrees(map, path, length, width, height) {
         );
 
         if (overlapsTree) continue;
+
+        // Overlappingen met havens en dorpjes
+
+        const overlapsHarbor = harbors.some(h =>
+
+            x - size / 2 < h.x + h.w + 8 &&
+            x + size / 2 + 8 > h.x &&
+            y - size / 2 < h.y + h.h + 8 &&
+            y + size / 2 + 8 > h.y
+
+        );
+
+        if (overlapsHarbor) continue;
 
         const fileIndex = Math.floor(
             riverRandom(i * 7 + 4) * treeFiles.length
@@ -510,11 +756,7 @@ function renderRiverTrees(map, path, length, width, height) {
 
         fragment.appendChild(tree);
 
-        placed.push({
-            x,
-            y,
-            size
-        });
+        placed.push({ x, y, size });
 
     }
 
@@ -541,37 +783,27 @@ function renderRiverDecorations(
 
     const svgNS = "http://www.w3.org/2000/svg";
 
-    // Toscaanse huisjes, wijngaarden en olijfbomen
+    // Toscaanse huisjes en landschapselementen
 
     const types = landmarks ? [
 
         { file: "farmhouse-01.png", min: 48, max: 64 },
-
         { file: "house-01.png", min: 44, max: 60 },
-
         { file: "vineyard-01.png", min: 48, max: 66 },
-
         { file: "house-02.png", min: 46, max: 64 },
-
         { file: "house-03.png", min: 44, max: 60 },
-
         { file: "olive-01.png", min: 42, max: 60 }
 
     ] : [
 
-        // Kleine landschapsdecoraties
-
         { file: "bush-01.png", min: 22, max: 38 },
-
         { file: "mushroom-01.png", min: 12, max: 22 },
-
         { file: "stump-01.png", min: 20, max: 30 },
-
         { file: "rock-01.png", min: 22, max: 38 }
 
     ];
 
-    // Instellingen van de landschapsdecoraties
+    // Instellingen
 
     const decorationSpacing = landmarks ? 8 : 6;
 
@@ -592,11 +824,10 @@ function renderRiverDecorations(
 
     const occupied = [];
 
-    // Bomen, stenen en Toscaanse elementen
-    // als obstakels onthouden
+    // Bestaande objecten als obstakels onthouden
 
     map.querySelectorAll(
-        "#riverTrees image, #riverStones image, #riverLandmarks image"
+        "#riverTrees image, #riverStones image, #riverLandmarks image, #riverHarbors image, #riverTowns image"
     ).forEach(image => {
 
         occupied.push({
@@ -622,8 +853,6 @@ function renderRiverDecorations(
             w: 150,
             h: 145
         });
-
-        // Extra ruimte rond checkpointbruggen
 
         if (location.lesson.type === "checkpoint-test") {
 
@@ -656,8 +885,6 @@ function renderRiverDecorations(
 
     let lastPlacedSection = -1;
 
-    // Decoraties plaatsen
-
     const attempts = Math.max(
         target * (landmarks ? 150 : 35),
         100
@@ -682,29 +909,21 @@ function renderRiverDecorations(
         const seed =
             (landmarks ? 200000 : 100000) + i * 7;
 
-        // Afbeelding kiezen
-
         const type = landmarks
             ? types[section % types.length]
             : types[Math.floor(
                 riverRandom(seed + 1) * types.length
             )];
 
-        // Grootte bepalen
-
         const size =
             type.min +
             riverRandom(seed + 2) *
             (type.max - type.min);
 
-        // Horizontale positie
-
         const x =
             5 +
             riverRandom(seed + 3) *
             (width - size - 10);
-
-        // Grotere elementen verspreiden over de hele kaart
 
         const sectionHeight =
             height / Math.max(1, target);
@@ -720,7 +939,7 @@ function renderRiverDecorations(
         const cx = x + size / 2;
         const cy = y + size / 2;
 
-        // Voorkomen dat decoraties in het water staan
+        // Water vrijhouden
 
         const inWater = samples.some(point =>
 
@@ -745,8 +964,6 @@ function renderRiverDecorations(
         );
 
         if (overlaps) continue;
-
-        // Afbeelding toevoegen
 
         const decoration = document.createElementNS(
             svgNS,
@@ -818,21 +1035,15 @@ function updateRiverMap() {
         let icon = "lesson.png";
 
         if (lesson.type === "review") {
-
             icon = "review.png";
-
         }
 
         if (lesson.type === "checkpoint-test") {
-
             icon = "test.png";
-
         }
 
         if (lesson.isRiverFinal) {
-
             icon = "trophy.png";
-
         }
 
         if (!unlocked) {
