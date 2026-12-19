@@ -325,8 +325,6 @@ function renderRiverBridges(map, path, length, locations) {
 
     const svgNS = "http://www.w3.org/2000/svg";
 
-    // Afmetingen van de brug
-
     const bridgeWidth = 152;
     const bridgeHeight = 64;
 
@@ -371,15 +369,8 @@ function renderRiverBridges(map, path, length, locations) {
             riverTerrainPath + "bridge-01.png"
         );
 
-        bridge.setAttribute(
-            "x",
-            point.x - bridgeWidth / 2
-        );
-
-        bridge.setAttribute(
-            "y",
-            point.y - bridgeHeight / 2
-        );
+        bridge.setAttribute("x", point.x - bridgeWidth / 2);
+        bridge.setAttribute("y", point.y - bridgeHeight / 2);
 
         bridge.setAttribute("width", bridgeWidth);
         bridge.setAttribute("height", bridgeHeight);
@@ -418,8 +409,6 @@ function renderRiverTrees(map, path, length, width, height) {
         "tree-02.png",
         "tree-03.png"
     ];
-
-    // Instellingen van de bomen
 
     const minTreeSize = 45;
     const maxTreeSize = 75;
@@ -493,8 +482,6 @@ function renderRiverTrees(map, path, length, width, height) {
 
         if (overlapsTree) continue;
 
-        // Boomsoort kiezen
-
         const fileIndex = Math.floor(
             riverRandom(i * 7 + 4) * treeFiles.length
         );
@@ -555,12 +542,20 @@ function renderRiverDecorations(
 
     const svgNS = "http://www.w3.org/2000/svg";
 
-    // Toscaanse elementen
+    // Toscaanse huisjes, wijngaarden en olijfbomen
 
     const types = landmarks ? [
 
-        { file: "farmhouse-01.png", min: 50, max: 72 },
+        { file: "farmhouse-01.png", min: 48, max: 64 },
+
+        { file: "house-01.png", min: 44, max: 60 },
+
         { file: "vineyard-01.png", min: 48, max: 66 },
+
+        { file: "house-02.png", min: 46, max: 64 },
+
+        { file: "house-03.png", min: 44, max: 60 },
+
         { file: "olive-01.png", min: 42, max: 60 }
 
     ] : [
@@ -568,21 +563,24 @@ function renderRiverDecorations(
         // Kleine landschapsdecoraties
 
         { file: "bush-01.png", min: 22, max: 38 },
+
         { file: "mushroom-01.png", min: 12, max: 22 },
+
         { file: "stump-01.png", min: 20, max: 30 },
+
         { file: "rock-01.png", min: 22, max: 38 }
 
     ];
 
-    // Instellingen
+    // Instellingen van de landschapsdecoraties
 
-    const decorationSpacing = landmarks ? 12 : 6;
+    const decorationSpacing = landmarks ? 8 : 6;
 
     const decorationsPerTree = 3;
 
-    const landmarkSpacing = 480;
+    const landmarkSpacing = 300;
 
-    const maxLandmarks = 9;
+    const maxLandmarks = 15;
 
     const trees = map.querySelectorAll("#riverTrees image");
 
