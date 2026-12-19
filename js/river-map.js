@@ -18,7 +18,10 @@ function renderRiverMap() {
 
     const locations = lessons
         .map((lesson, index) => ({ lesson, index }))
-        .filter(item => item.lesson.riverId === "basic");
+        .filter(item =>
+    item.lesson.riverId ===
+    (window.octunoActiveRiver || "basic")
+);
 
     const width = 360;
     const spacing = 180;
@@ -1483,7 +1486,19 @@ document.addEventListener("DOMContentLoaded", () => {
             attributeFilter: ["class"]
 
         });
+window.octunoStopRiverMascot = function () {
 
+    observer.disconnect();
+
+    if (currentFrame) {
+        cancelAnimationFrame(currentFrame);
+    }
+
+    group.remove();
+
+    window.octunoStopRiverMascot = null;
+
+};
         updateMascot();
 
     }
@@ -1491,10 +1506,664 @@ document.addEventListener("DOMContentLoaded", () => {
     // ========================================
     // OCTUNO STARTEN
     // ========================================
-
+window.octunoStartRiverMascot = startMascot;
     function init() {
 
         requestAnimationFrame(startMascot);
+
+    }
+
+    if (document.readyState === "loading") {
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            init,
+            { once: true }
+        );
+
+    } else {
+
+        init();
+
+    }
+
+})();
+
+// ========================================
+// OCTUNO - RIVIERSPLITSING EN RIVIERKEUZE
+// ========================================
+
+(function () {
+
+    const storageKey = "octuno_active_river_it_v1";
+
+    function getSavedRiver() {
+        try {
+            return localStorage.getItem(storageKey) || "basic";
+        } catch {
+            return "basic";
+        }
+    }
+
+    function saveRiver(id) {
+        try {
+            localStorage.setItem(storageKey, id);
+        } catch {
+            // Rivierkeuze werkt ook zonder opslag.
+        }
+    }
+
+    // ========================================
+    // STIJL VAN HET RIVIERMENU
+    // ========================================
+
+    function addStyle() {
+
+        if (document.getElementById("riverNavigationStyle")) return;
+
+        const style = document.createElement("style");
+
+        style.id = "riverNavigationStyle";
+
+        style.textContent = `
+
+            #riverJunction {
+                max-width: 520px;
+                box-sizing: border-box;
+                margin: 0 auto 16px;
+                padding: 14px;
+                background: #FFF4D6;
+                border: 3px solid #8B6B42;
+                border-radius: 10px;
+                color: #493921;
+                text-align: center;
+            }
+
+            #riverJunction h2,
+            #riverChooser h2 {
+                margin: 0 0 10px;
+                font-size: 15px;
+                line-height: 1.6;
+            }
+
+            .octuno-river-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            #riverJunction .octuno-river-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            .octuno-river-choice {
+                min-width: 0;
+                padding: 10px 6px !important;
+                border: 2px solid #8B6B42 !important;
+                border-radius: 7px !important;
+                color: #493921 !important;
+                background: #F7E5B5 !important;
+                font-family: Arial, sans-serif !important;
+                font-size: 12px !important;
+                line-height: 1.35 !important;
+                text-align: center;
+                cursor: pointer;
+                box-shadow: none !important;
+            }
+
+            .octuno-river-choice:disabled {
+                opacity: .65;
+                cursor: not-allowed;
+            }
+
+            .octuno-river-choice[aria-pressed="true"] {
+                background: #DCEBCB !important;
+                border-color: #487844 !important;
+            }
+
+            .octuno-river-choice span {
+                display: block;
+                overflow-wrap: anywhere;
+            }
+
+            .river-choice-icon {
+                font-size: 22px;
+                margin-bottom: 5px;
+            }
+
+            .river-choice-status {
+                font-size: 11px;
+                margin-top: 5px;
+            }
+
+            #riverSwitchButton {
+                position: fixed !important;
+                right: 12px;
+                bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+                z-index: 80;
+                padding: 10px 12px !important;
+                font-size: 11px !important;
+                line-height: 1.5;
+                border: 3px solid #8B6B42 !important;
+                background: #FFF4D6 !important;
+                color: #493921 !important;
+                border-radius: 8px !important;
+                box-shadow: 0 3px 0 #654A30 !important;
+            }
+
+            #riverChooser {
+                position: fixed;
+                z-index: 81;
+                right: 12px;
+                bottom: calc(130px + env(safe-area-inset-bottom, 0px));
+                width: min(360px, calc(100vw - 24px));
+                max-height: 65vh;
+                overflow-y: auto;
+                box-sizing: border-box;
+                padding: 14px;
+                background: #FFF4D6;
+                color: #493921;
+                border: 3px solid #8B6B42;
+                border-radius: 10px;
+                box-shadow: 0 5px 15px #0004;
+            }
+
+            #riverChooser[hidden],
+            #riverJunction[hidden],
+            #riverEmptyNotice[hidden],
+            #riverMap[hidden] {
+                display: none !important;
+            }
+
+            #riverChooserClose {
+                width: 100%;
+                margin-top: 10px;
+                font-size: 12px !important;
+            }
+
+            #riverEmptyNotice {
+                text-align: center;
+                margin: 15px auto;
+                padding: 14px;
+                max-width: 480px;
+                background: #FFF4D6;
+                border: 2px solid #8B6B42;
+            }
+
+            .octuno-fork {
+                height: 110px;
+                position: relative;
+                margin: 0 4px 8px;
+            }
+
+            .octuno-fork svg {
+                width: 100%;
+                height: 100%;
+                display: block;
+            }
+
+        `;
+
+        document.head.appendChild(style);
+
+    }
+
+    // ========================================
+    // RIVIERNAVIGATIE STARTEN
+    // ========================================
+
+    function startNavigation() {
+
+        const course = document.getElementById("course");
+        const list = document.getElementById("lessonList");
+
+        if (!course || !list ||
+            document.getElementById("riverSwitchButton")) {
+            return;
+        }
+
+        if (typeof riverRoutes === "undefined" ||
+            typeof riverUnlocked !== "function" ||
+            typeof renderRiverMap !== "function") {
+            return;
+        }
+
+        addStyle();
+
+        const entries = riverRoutes;
+
+        const icons = {
+            basic: "🌊",
+            holiday: "🏖️",
+            work: "💼",
+            leisure: "⚽"
+        };
+
+        // ========================================
+        // RIVIERSPLITSING
+        // ========================================
+
+        const junction = document.createElement("section");
+
+        junction.id = "riverJunction";
+
+        junction.innerHTML = `
+            <h2>Riviersplitsing</h2>
+
+            <div class="octuno-river-grid"></div>
+
+            <div class="octuno-fork" aria-hidden="true">
+
+                <svg viewBox="0 0 300 110"
+                     preserveAspectRatio="none">
+
+                    <path d="M150 108 V65
+                             Q150 45 50 30 V0
+                             M150 65 V0
+                             M150 65
+                             Q150 45 250 30 V0"
+                          fill="none"
+                          stroke="#8B6B42"
+                          stroke-width="26"
+                          stroke-linecap="round"/>
+
+                    <path d="M150 108 V65
+                             Q150 45 50 30 V0
+                             M150 65 V0
+                             M150 65
+                             Q150 45 250 30 V0"
+                          fill="none"
+                          stroke="#5298C5"
+                          stroke-width="22"
+                          stroke-linecap="round"/>
+
+                </svg>
+
+            </div>
+
+            <b>Basisrivier</b>
+        `;
+
+        const emptyNotice = document.createElement("div");
+
+        emptyNotice.id = "riverEmptyNotice";
+        emptyNotice.hidden = true;
+
+        const map = document.getElementById("riverMap");
+
+        if (map) {
+            map.before(junction);
+            map.after(emptyNotice);
+        } else {
+            list.before(junction, emptyNotice);
+        }
+
+        // ========================================
+        // PERMANENTE RIVIERKNOP
+        // ========================================
+
+        const switchButton = document.createElement("button");
+
+        switchButton.id = "riverSwitchButton";
+        switchButton.type = "button";
+        switchButton.textContent = "↔ Rivieren";
+
+        switchButton.setAttribute("aria-expanded", "false");
+        switchButton.setAttribute("aria-controls", "riverChooser");
+
+        course.appendChild(switchButton);
+
+        // ========================================
+        // RIVIERKEUZEMENU
+        // ========================================
+
+        const chooser = document.createElement("section");
+
+        chooser.id = "riverChooser";
+        chooser.hidden = true;
+
+        chooser.setAttribute("aria-label", "Kies je rivier");
+
+        chooser.innerHTML = `
+            <h2>Kies je rivier</h2>
+
+            <div class="octuno-river-grid"></div>
+
+            <button type="button" id="riverChooserClose">
+                Sluiten
+            </button>
+        `;
+
+        course.appendChild(chooser);
+
+        const closeButton =
+            chooser.querySelector("#riverChooserClose");
+
+        function closeChooser() {
+
+            chooser.hidden = true;
+
+            switchButton.setAttribute(
+                "aria-expanded", "false"
+            );
+
+        }
+
+        function openChooser() {
+
+            refreshChoices();
+
+            chooser.hidden = false;
+
+            switchButton.setAttribute(
+                "aria-expanded", "true"
+            );
+
+            chooser.querySelector("button:not(:disabled)")?.focus();
+
+        }
+
+        switchButton.addEventListener("click", () => {
+
+            if (chooser.hidden) {
+                openChooser();
+            } else {
+                closeChooser();
+            }
+
+        });
+
+        closeButton.addEventListener("click", () => {
+
+            closeChooser();
+            switchButton.focus();
+
+        });
+
+        document.addEventListener("keydown", event => {
+
+            if (event.key === "Escape" && !chooser.hidden) {
+
+                closeChooser();
+                switchButton.focus();
+
+            }
+
+        });
+
+        // ========================================
+        // RIVIERKNOPPEN AANMAKEN
+        // ========================================
+
+        function createChoice(river) {
+
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.className = "octuno-river-choice";
+
+            const unlocked = riverUnlocked(river);
+
+            button.disabled = !unlocked;
+
+            button.setAttribute(
+                "aria-pressed",
+                String(window.octunoActiveRiver === river.id)
+            );
+
+            const icon = document.createElement("span");
+
+            icon.className = "river-choice-icon";
+            icon.textContent = icons[river.id] || "🌊";
+
+            const name = document.createElement("span");
+
+            name.textContent = river.name;
+
+            const status = document.createElement("span");
+
+            status.className = "river-choice-status";
+
+            const done = river.route.filter(lesson =>
+                completedLessons.includes(
+                    lessons.indexOf(lesson)
+                )
+            ).length;
+
+            status.textContent = !unlocked
+                ? "🔒 Eerst basis afronden"
+                : river.route.length === 0
+                    ? "Lessen volgen"
+                    : `${done}/${river.route.length} afgerond`;
+
+            button.append(icon, name, status);
+
+            button.addEventListener("click", () => {
+                switchRiver(river.id);
+            });
+
+            return button;
+
+        }
+
+        // ========================================
+        // VOORTGANG VAN RIVIEREN BIJWERKEN
+        // ========================================
+
+        function refreshChoices() {
+
+            const active = entries.find(
+                river => river.id === window.octunoActiveRiver
+            );
+
+            switchButton.textContent = "↔ Rivieren";
+            switchButton.title = active?.name || "Basisrivier";
+
+            const junctionGrid =
+                junction.querySelector(".octuno-river-grid");
+
+            junctionGrid.replaceChildren(
+                ...entries
+                    .filter(river => river.id !== "basic")
+                    .map(createChoice)
+            );
+
+            junction.hidden =
+                window.octunoActiveRiver !== "basic";
+
+            chooser.querySelector(".octuno-river-grid")
+                .replaceChildren(
+                    ...entries.map(createChoice)
+                );
+
+            emptyNotice.hidden =
+                !active || active.route.length > 0;
+
+            emptyNotice.textContent = active
+                ? active.name + ": hier komen binnenkort nieuwe lessen."
+                : "";
+
+        }
+
+        // ========================================
+        // WISSELEN VAN RIVIER
+        // ========================================
+
+        function switchRiver(id, focus = true) {
+
+            const river = entries.find(
+                item => item.id === id
+            );
+
+            if (!river || !riverUnlocked(river)) return;
+
+            if (window.octunoActiveRiver !== id ||
+                !document.getElementById("riverMap")) {
+
+                window.octunoActiveRiver = id;
+
+                const oldMap =
+                    document.getElementById("riverMap");
+
+                // Octuno van de oude kaart verwijderen.
+
+                if (typeof window.octunoStopRiverMascot === "function") {
+
+                    window.octunoStopRiverMascot();
+
+                }
+
+                // De gekozen rivier tekenen.
+
+                const newMap = renderRiverMap();
+
+                if (oldMap) {
+
+                    oldMap.replaceWith(newMap);
+
+                } else {
+
+                    junction.after(newMap);
+
+                }
+
+                updateRiverMap();
+
+                // Octuno op de nieuwe rivier plaatsen.
+
+                if (typeof window.octunoStartRiverMascot === "function") {
+
+                    window.octunoStartRiverMascot();
+
+                }
+
+            }
+
+            saveRiver(id);
+
+            refreshChoices();
+            closeChooser();
+
+            const currentMap =
+                document.getElementById("riverMap");
+
+            if (currentMap) {
+
+                currentMap.hidden = river.route.length === 0;
+
+            }
+
+            // Automatisch naar de huidige les scrollen.
+
+            if (focus) {
+
+                requestAnimationFrame(() => {
+
+                    if (river.route.length === 0) {
+
+                        emptyNotice.scrollIntoView({
+                            block: "center"
+                        });
+
+                        return;
+
+                    }
+
+                    const next = currentMap?.querySelector(
+                        ".river-location.available"
+                    );
+
+                    const completed = currentMap?.querySelectorAll(
+                        ".river-location.completed"
+                    );
+
+                    (
+                        next ||
+                        completed?.[completed.length - 1] ||
+                        currentMap
+                    )?.scrollIntoView({
+                        block: "center",
+                        behavior: "auto"
+                    });
+
+                });
+
+                switchButton.focus({
+                    preventScroll: true
+                });
+
+            }
+
+        }
+
+        // ========================================
+        // NA HET AFRONDEN VAN EEN LES
+        // ========================================
+
+        let wasVisible =
+            !course.classList.contains("hidden");
+
+        let unlockedNoticeShown = false;
+
+        const observer = new MutationObserver(() => {
+
+            const visible =
+                !course.classList.contains("hidden");
+
+            if (!visible) {
+
+                closeChooser();
+
+            }
+
+            if (visible) {
+
+                refreshChoices();
+
+                if (!wasVisible &&
+                    !unlockedNoticeShown &&
+                    typeof currentLesson !== "undefined" &&
+                    lessons[currentLesson]?.riverId === "basic" &&
+                    lessons[currentLesson]?.isRiverFinal &&
+                    completedLessons.includes(currentLesson)) {
+
+                    unlockedNoticeShown = true;
+
+                    openChooser();
+
+                }
+
+            }
+
+            wasVisible = visible;
+
+        });
+
+        observer.observe(course, {
+
+            attributes: true,
+            attributeFilter: ["class"]
+
+        });
+
+        // ========================================
+        // LAATST GEKOZEN RIVIER HERSTELLEN
+        // ========================================
+
+        const saved = getSavedRiver();
+
+        const restored = entries.find(
+            river => river.id === saved &&
+            riverUnlocked(river)
+        );
+
+        switchRiver(restored?.id || "basic", false);
+
+    }
+
+    function init() {
+
+        requestAnimationFrame(startNavigation);
 
     }
 
