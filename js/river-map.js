@@ -35,7 +35,7 @@ function renderRiverMap() {
 
         const nextY = Math.max(0, y - 360);
         // De Vakantierivier krijgt een rechte toegang tot de kuststad.
-        const bend = ["holiday", "work"].includes(window.octunoActiveRiver) && nextY < 360
+        const bend = ["holiday", "work", "leisure"].includes(window.octunoActiveRiver) && nextY < 360
             ? 0
             : 115 * direction;
 
@@ -150,6 +150,10 @@ function renderRiverMap() {
     } else if (window.octunoActiveRiver === "work") {
 
         renderWorkWorld(map, path, length, width, height, locations);
+
+    } else if (window.octunoActiveRiver === "leisure") {
+
+        renderLeisureWorld(map, path, length, width, height, locations);
 
     } else {
 
@@ -2416,4 +2420,199 @@ function renderWorkWorld(map, path, length, width, height, locations) {
     }
 
     map.classList.add("river-work-world");
+}
+
+
+function renderLeisureWorld(map, path, length, width, height, locations) {
+
+    const NS = "http://www.w3.org/2000/svg";
+    const assets = "assets/worlds/italian/rivers/leisure/terrain/";
+    const svg = map.querySelector("svg");
+    const defs = svg.querySelector("defs");
+    const scenery = map.querySelector("#riverLandmarks");
+    const details = map.querySelector("#riverDecorations");
+
+    const el = (tag, attrs = {}) => {
+        const node = document.createElementNS(NS, tag);
+        Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+        return node;
+    };
+
+    // ========================================
+    // GEHELE VRIJETIJDSRIVIER: PARKLANDSCHAP
+    // ========================================
+
+    const ground = svg.querySelector("#riverGrassTexture");
+    const groundImage = ground.querySelector("image");
+
+    ground.setAttribute("width", "192");
+    ground.setAttribute("height", "192");
+
+    groundImage.setAttribute(
+        "href",
+        assets + "leisure-park.png"
+    );
+
+    groundImage.setAttribute("width", "192");
+    groundImage.setAttribute("height", "192");
+
+    const background = svg.querySelector('rect[fill="#8FBF65"]');
+
+    if (background) {
+        background.setAttribute("fill", "#91BD70");
+    }
+
+    // De transparante spritesheet bevat negen afzonderlijke afbeeldingen.
+    const names = [
+        "football", "tennis", "pool",
+        "cafe", "music", "cinema",
+        "park", "bikes", "picnic"
+    ];
+
+    const cols = [0, 438, 875, 1312];
+    const rows = [0, 395, 795, 1199];
+
+    names.forEach((name, i) => {
+        const col = i % 3, row = Math.floor(i / 3);
+        const symbol = el("symbol", {
+            id: "leisureSprite-" + name,
+            viewBox: `${cols[col]} ${rows[row]} ${cols[col+1]-cols[col]} ${rows[row+1]-rows[row]}`,
+            overflow: "hidden", preserveAspectRatio: "xMidYMid meet"
+        });
+        symbol.append(el("image", {
+            href: assets + "leisure-sprites.png",
+            x: 0, y: 0, width: 1312, height: 1199,
+            "image-rendering": "pixelated",
+            preserveAspectRatio: "none"
+        }));
+        defs.append(symbol);
+    });
+
+    // Alle gewone Brugwachtersproeven krijgen een sierlijke stenen parkbrug.
+    map.querySelectorAll("#riverBridges image").forEach(image => {
+        image.setAttribute("href", assets + "leisure-bridge.png");
+    });
+
+    function sprite(group, name, x, y, w, h = w) {
+        const node = el("use", {
+            href: "#leisureSprite-" + name,
+            x, y, width: w, height: h,
+            "pointer-events": "none"
+        });
+        group.append(node);
+        return node;
+    }
+
+    const occupied = [];
+
+    function remember(x, y, w, h) {
+        occupied.push({ x, y, w, h });
+    }
+
+    // Houd havens en bruggen vrij van decoraties.
+    map.querySelectorAll("#riverBridges image, #riverHarbors image").forEach(image => {
+        remember(
+            Number(image.getAttribute("x")), Number(image.getAttribute("y")),
+            Number(image.getAttribute("width")), Number(image.getAttribute("height"))
+        );
+    });
+
+    const points = locations.map((location, i) => {
+        const distance = length * (i + 1) / (locations.length + 1);
+        const point = path.getPointAtLength(distance);
+        remember(point.x - 56, point.y - 28, 112, 80);
+        return { x: point.x, y: point.y, distance, location };
+    });
+
+    // De eindproef krijgt de grote Italiaanse recreatiestad.
+    const final = points.find(p => p.location.lesson.isRiverFinal);
+    if (final) {
+        const finalBridge = map.querySelector("#riverBridges").lastElementChild;
+        if (finalBridge) finalBridge.remove();
+        const cityWidth = Math.min(350, width - 10);
+        const cityHeight = cityWidth * 2 / 3;
+        const x = (width - cityWidth) / 2;
+        const y = Math.max(0, final.y - cityHeight / 2);
+        const city = el("image", {
+            id: "leisureFinalCity",
+            href: assets + "leisure-final-city.png",
+            x, y, width: cityWidth, height: cityHeight,
+            preserveAspectRatio: "none", "pointer-events": "none"
+        });
+        // Boven de bestaande oeverstenen en decoratie, onder Octuno en lesknoppen.
+        svg.append(city);
+        remember(x, y, cityWidth, cityHeight);
+    }
+
+    // Sample de middenlijn om de volledige sprite buiten het water
+    // en de stenen te houden. Geen willekeur per schermverversing.
+    const samples = [];
+    for (let d = 0; d < length; d += 5) samples.push(path.getPointAtLength(d));
+    samples.push(path.getPointAtLength(length));
+
+    function valid(x, y, w, h, gap = 7) {
+        if (x < 4 || x + w > width - 4 || y < 5 || y + h > height - 5) return false;
+        if (occupied.some(o =>
+            x < o.x + o.w + gap && x + w + gap > o.x &&
+            y < o.y + o.h + gap && y + h + gap > o.y
+        )) return false;
+        // Exacte rechthoek-tot-middenlijn-afstand.
+        return !samples.some(p => {
+            const dx = Math.max(x - p.x, 0, p.x - x - w);
+            const dy = Math.max(y - p.y, 0, p.y - y - h);
+            return dx * dx + dy * dy < 60 * 60;
+        });
+    }
+
+    function placeLand(name, desiredY, size, seed, group = scenery) {
+        const side = riverRandom(seed) < .5 ? 1 : -1;
+        const offsets = [0, -18, 18, -36, 36, -54, 54, -78, 78];
+        // Zoek eerst de gewenste plek en zo nodig de andere oever.
+        for (const offset of offsets) {
+            const y = Math.round(desiredY + offset - size / 2);
+            for (let pass = 0; pass < 2; pass++) {
+                const right = side * (pass ? -1 : 1) > 0;
+                for (let i = 0; i <= width - size - 8; i += 5) {
+                    const x = right ? width - size - 4 - i : 4 + i;
+                    if (!valid(x, y, size, size)) continue;
+                    sprite(group, name, x, y, size);
+                    remember(x, y, size, size);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // Recreatieplekken bij de lessen.
+    const landmarkOrder = [
+        "picnic", "park", "music", "cafe", "football",
+        "park", "bikes", "pool", "music", "cinema",
+        "tennis", "cafe", "picnic", "music", "park"
+    ];
+
+    let normal = 0;
+    for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        if (p.location.lesson.isRiverFinal) continue;
+        if (p.location.lesson.type === "review") {
+            placeLand("cafe", p.y + 55, 92, 4200 + i);
+        } else if (p.location.lesson.type === "checkpoint-test") {
+            placeLand("park", p.y - 82, 82, 4300 + i);
+        } else {
+            const name = landmarkOrder[normal++ % landmarkOrder.length];
+            const size = name === "bikes" ? 76 : 96;
+            placeLand(name, p.y - 18, size, 4400 + i);
+        }
+    }
+
+    // Tussen de recreatieplekken: kleine parkjes en sportterreinen.
+    for (let y = height - 80, i = 0; y > 45; y -= 125, i++) {
+        const choice = ["park", "tennis", "picnic", "bikes", "cafe"][i % 5];
+        const size = choice === "park" ? 60 : choice === "tennis" ? 80
+            : choice === "cafe" ? 72 : 60;
+        placeLand(choice, y, size, 5500 + i, details);
+    }
+
+    map.classList.add("river-leisure-world");
 }
