@@ -216,7 +216,7 @@ function renderRiverStones(map, path, length) {
         "stone-03.png"
     ];
 
-    const stoneSpacing = 23;
+    const stoneSpacing = 16;
     const bankDistance = 49;
 
     const fragment = document.createDocumentFragment();
