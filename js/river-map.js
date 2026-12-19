@@ -1,4 +1,3 @@
-
 // ========================================
 // OCTUNO - INTERACTIEVE RIVIERKAART
 // ========================================
@@ -18,10 +17,7 @@ function renderRiverMap() {
 
     const locations = lessons
         .map((lesson, index) => ({ lesson, index }))
-        .filter(item =>
-    item.lesson.riverId ===
-    (window.octunoActiveRiver || "basic")
-);
+        .filter(item => item.lesson.riverId === (window.octunoActiveRiver || "basic"));
 
     const width = 360;
     const spacing = 180;
@@ -38,7 +34,10 @@ function renderRiverMap() {
     while (y > 0) {
 
         const nextY = Math.max(0, y - 360);
-        const bend = 115 * direction;
+        // De Vakantierivier krijgt een rechte toegang tot de kuststad.
+        const bend = window.octunoActiveRiver === "holiday" && nextY < 360
+            ? 0
+            : 115 * direction;
 
         riverPath += `
             C ${180 + bend} ${y - (y - nextY) / 3},
@@ -90,22 +89,26 @@ function renderRiverMap() {
 
             </defs>
 
-            <!-- Achtergrond -->
+            <!-- Achtergrondkleur -->
 
             <rect width="${width}"
                   height="${height}"
                   fill="#8FBF65"/>
 
+            <!-- Pixel-art gras -->
+
             <rect width="${width}"
                   height="${height}"
                   fill="url(#riverGrassTexture)"/>
 
-            <!-- Rivier -->
+            <!-- Blauwe ondergrond -->
 
             <path d="${riverPath}"
                   fill="none"
                   stroke="#0759A0"
                   stroke-width="98"/>
+
+            <!-- Pixel-art water -->
 
             <path d="${riverPath}"
                   fill="none"
@@ -119,7 +122,7 @@ function renderRiverMap() {
                   fill="none"
                   stroke="none"/>
 
-            <!-- Grafische landschapslagen -->
+            <!-- Stenen langs de oevers -->
 
             <g id="riverStones"></g>
             <g id="riverBridges"></g>
@@ -135,33 +138,23 @@ function renderRiverMap() {
     const path = map.querySelector("#riverCenterLine");
     const length = path.getTotalLength();
 
-    // Landschap toevoegen
+    // Stenen toevoegen
 
     renderRiverStones(map, path, length);
+    renderRiverBridges(map, path, length, locations);
+    renderRiverHarbors(map, path, length, width, locations);
+    if (window.octunoActiveRiver === "holiday") {
 
-    renderRiverBridges(
-        map, path, length, locations
-    );
+        renderHolidayWorld(map, path, length, width, height, locations);
 
-    renderRiverHarbors(
-        map, path, length, width, locations
-    );
+    } else {
 
-    renderRiverTowns(
-        map, path, length, width, height, locations
-    );
+        renderRiverTowns(map, path, length, width, height, locations);
+        renderRiverTrees(map, path, length, width, height);
+        renderRiverDecorations(map, path, length, width, height, locations, true);
+        renderRiverDecorations(map, path, length, width, height, locations);
 
-    renderRiverTrees(
-        map, path, length, width, height
-    );
-
-    renderRiverDecorations(
-        map, path, length, width, height, locations, true
-    );
-
-    renderRiverDecorations(
-        map, path, length, width, height, locations
-    );
+    }
 
     // Lesknoppen op de middenlijn plaatsen
 
@@ -171,9 +164,9 @@ function renderRiverMap() {
             length * (position + 1) / (locations.length + 1);
 
         const point = riverCityPoint(
-    map,
-    path.getPointAtLength(distance)
-);
+            map,
+            path.getPointAtLength(distance)
+        );
 
         const button = document.createElement("button");
 
@@ -214,8 +207,7 @@ function renderRiverMap() {
 
 function riverRandom(seed) {
 
-    const value =
-        Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+    const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
 
     return value - Math.floor(value);
 }
@@ -266,8 +258,12 @@ function renderRiverStones(map, path, length) {
 
         if (magnitude === 0) continue;
 
+        // Richting loodrecht op de rivier
+
         const normalX = -dy / magnitude;
         const normalY = dx / magnitude;
+
+        // Beide rivieroevers
 
         [-1, 1].forEach(side => {
 
@@ -303,6 +299,7 @@ function renderRiverStones(map, path, length) {
 
             stone.setAttribute("x", stoneX - size / 2);
             stone.setAttribute("y", stoneY - size / 2);
+
             stone.setAttribute("width", size);
             stone.setAttribute("height", size);
 
@@ -323,12 +320,7 @@ function renderRiverStones(map, path, length) {
 }
 
 // ========================================
-// HORIZONTALE CHECKPOINTBRUGGEN
-// ========================================
-
-
-// ========================================
-// CHECKPOINTBRUGGEN EN GROTE RIVIERSTAD
+// CHECKPOINTBRUGGEN
 // ========================================
 
 function renderRiverBridges(map, path, length, locations) {
@@ -348,19 +340,14 @@ function renderRiverBridges(map, path, length, locations) {
 
         const point = path.getPointAtLength(distance);
 
-        // ========================================
-        // GROTE RIVIERPROEF - VESTINGSTAD
-        // ========================================
+        // De grote basisproef krijgt een eigen vestingstad.
 
         if (
             location.lesson.isRiverFinal &&
             location.lesson.riverId === "basic"
         ) {
 
-            const city = document.createElementNS(
-                svgNS,
-                "image"
-            );
+            const city = document.createElementNS(svgNS, "image");
 
             city.id = "riverFinalCity";
 
@@ -371,31 +358,18 @@ function renderRiverBridges(map, path, length, locations) {
 
             city.setAttribute("x", 5);
             city.setAttribute("y", point.y - 166);
-
             city.setAttribute("width", 350);
             city.setAttribute("height", 228);
+            city.setAttribute("preserveAspectRatio", "none");
+            city.setAttribute("pointer-events", "none");
 
-            city.setAttribute(
-                "preserveAspectRatio",
-                "none"
-            );
-
-            city.setAttribute(
-                "pointer-events",
-                "none"
-            );
-
-            // De stad boven het bestaande landschap plaatsen.
+            // Boven de stenen, bomen en overige natuur.
 
             map.querySelector("svg").appendChild(city);
 
             return;
 
         }
-
-        // ========================================
-        // NORMALE BRUGWACHTERSPROEVEN
-        // ========================================
 
         const previous = path.getPointAtLength(
             Math.max(0, distance - 2)
@@ -410,28 +384,19 @@ function renderRiverBridges(map, path, length, locations) {
 
         if (Math.hypot(dx, dy) === 0) return;
 
+        // De brug staat loodrecht op de rivier.
+
         const angle = 0;
 
-        const bridge = document.createElementNS(
-            svgNS,
-            "image"
-        );
+        const bridge = document.createElementNS(svgNS, "image");
 
         bridge.setAttribute(
             "href",
             riverTerrainPath + "bridge-01.png"
         );
 
-        bridge.setAttribute(
-            "x",
-            point.x - bridgeWidth / 2
-        );
-
-        bridge.setAttribute(
-            "y",
-            point.y - bridgeHeight / 2
-        );
-
+        bridge.setAttribute("x", point.x - bridgeWidth / 2);
+        bridge.setAttribute("y", point.y - bridgeHeight / 2);
         bridge.setAttribute("width", bridgeWidth);
         bridge.setAttribute("height", bridgeHeight);
 
@@ -450,9 +415,7 @@ function renderRiverBridges(map, path, length, locations) {
         group.appendChild(bridge);
 
     });
-
 }
-
 
 // ========================================
 // POSITIE IN HET STADSKANAAL
@@ -466,7 +429,6 @@ function riverCityPoint(map, point) {
 
     const x = Number(city.getAttribute("x"));
     const y = Number(city.getAttribute("y"));
-
     const width = Number(city.getAttribute("width"));
     const height = Number(city.getAttribute("height"));
 
@@ -474,13 +436,11 @@ function riverCityPoint(map, point) {
 
     if (progress < 0 || progress > 1) return point;
 
-    // De middenlijn van het nieuwe stadskanaal.
+    // De middenlijn van het kanaal in de nieuwe afbeelding.
 
     const canal = [
-
         .50, .49, .46, .47, .49, .53,
         .57, .62, .65, .64, .60
-
     ];
 
     const step = progress * (canal.length - 1);
@@ -497,25 +457,19 @@ function riverCityPoint(map, point) {
         (canal[index + 1] - canal[index]) * fraction;
 
     return {
-
         x: x + width * center,
         y: point.y
-
     };
 
 }
 
-
 // ========================================
-// HORIZONTALE TAALHAVENS
+// TAALHAVENS BIJ SAMENVATTINGEN
 // ========================================
 
-function renderRiverHarbors(
-    map, path, length, width, locations
-) {
+function renderRiverHarbors(map, path, length, width, locations) {
 
     const group = map.querySelector("#riverHarbors");
-
     const svgNS = "http://www.w3.org/2000/svg";
 
     const harborWidth = 104;
@@ -524,8 +478,7 @@ function renderRiverHarbors(
 
     locations.forEach((location, position) => {
 
-        // Alleen bij samenvattingen
-
+        // Alleen een haven bij een samenvattingsles.
         if (location.lesson.type !== "review") return;
 
         const distance =
@@ -533,8 +486,7 @@ function renderRiverHarbors(
 
         const point = path.getPointAtLength(distance);
 
-        // Kies de oever met de meeste beschikbare ruimte
-
+        // Kies de oever waar het meeste gras beschikbaar is.
         const side = point.x >= width / 2 ? -1 : 1;
 
         const centerX =
@@ -542,10 +494,7 @@ function renderRiverHarbors(
 
         const centerY = point.y - 6;
 
-        const harbor = document.createElementNS(
-            svgNS,
-            "image"
-        );
+        const harbor = document.createElementNS(svgNS, "image");
 
         harbor.setAttribute(
             "href",
@@ -563,8 +512,8 @@ function renderRiverHarbors(
             "xMidYMid meet"
         );
 
-        // Steiger spiegelen op de rechteroever
-
+        // De originele steiger wijst naar rechts.
+        // Op de rechteroever spiegelen we de afbeelding.
         if (side === 1) {
 
             harbor.setAttribute(
@@ -585,61 +534,36 @@ function renderRiverHarbors(
 // DORPJES BIJ DE TAALHAVENS
 // ========================================
 
-function renderRiverTowns(
-    map, path, length, width, height, locations
-) {
+function renderRiverTowns(map, path, length, width, height, locations) {
 
     const group = map.querySelector("#riverTowns");
-
     const svgNS = "http://www.w3.org/2000/svg";
-
     const townSize = 96;
     const minTownSize = 72;
     const townSpacing = 5;
 
-    // Bestaande objecten als obstakels onthouden
-
     const occupied = Array.from(map.querySelectorAll(
         "#riverStones image, #riverBridges image, #riverHarbors image"
     )).map(image => ({
-
         x: Number(image.getAttribute("x")),
         y: Number(image.getAttribute("y")),
         w: Number(image.getAttribute("width")),
         h: Number(image.getAttribute("height"))
-
     }));
 
-    // Rivierpunten verzamelen
-
     const samples = [];
-
     for (let d = 0; d < length; d += 5) {
-
         samples.push(path.getPointAtLength(d));
-
     }
-
     samples.push(path.getPointAtLength(length));
 
-    // Lesknoppen en labels vrijhouden
-
+    // Lesknoppen en labels moeten vrij blijven.
     locations.forEach((location, position) => {
-
         const point = path.getPointAtLength(
             length * (position + 1) / (locations.length + 1)
         );
-
-        occupied.push({
-            x: point.x - 75,
-            y: point.y - 42,
-            w: 150,
-            h: 145
-        });
-
+        occupied.push({ x: point.x - 75, y: point.y - 42, w: 150, h: 145 });
     });
-
-    // Dorpjes plaatsen bij samenvattingen
 
     locations.forEach((location, position) => {
 
@@ -651,506 +575,59 @@ function renderRiverTowns(
 
         const side = point.x >= width / 2 ? -1 : 1;
 
-        // Zoek een geschikte plek naast de haven
-
-        for (
-            let size = townSize;
-            size >= minTownSize;
-            size -= 8
-        ) {
+        // Zoek eerst dicht bij de haven op dezelfde oever.
+        for (let size = townSize; size >= minTownSize; size -= 8) {
 
             const w = size;
             const h = size * 0.8;
 
-            for (
-                const dy of [-75, 75, -100, 100, -125, 125]
-            ) {
+            for (const dy of [-75, 75, -100, 100, -125, 125]) {
 
-                for (
-                    const offset of [124, 142, 106, 160, 88]
-                ) {
+                for (const offset of [124, 142, 106, 160, 88]) {
 
-                    const x =
-                        point.x + side * offset - w / 2;
+                    const x = point.x + side * offset - w / 2;
+                    const y = point.y + dy - h / 2;
 
-                    const y =
-                        point.y + dy - h / 2;
+                    if (x < 5 || y < 5 || x + w > width - 5 || y + h > height - 5) continue;
 
-                    // Binnen de kaart blijven
-
-                    if (
-                        x < 5 ||
-                        y < 5 ||
-                        x + w > width - 5 ||
-                        y + h > height - 5
-                    ) continue;
-
-                    // Voorkomen dat dorpjes in het water staan
-
+                    // Houd de hele rechthoek buiten het water.
                     const inWater = samples.some(p =>
-
                         Math.hypot(
                             Math.max(x - p.x, 0, p.x - x - w),
                             Math.max(y - p.y, 0, p.y - y - h)
                         ) < 53
-
                     );
 
                     if (inWater) continue;
 
-                    // Overlappingen voorkomen
-
                     const overlaps = occupied.some(item =>
-
                         x < item.x + item.w + townSpacing &&
                         x + w + townSpacing > item.x &&
                         y < item.y + item.h + townSpacing &&
                         y + h + townSpacing > item.y
-
                     );
 
                     if (overlaps) continue;
 
-                    // Dorpje toevoegen
+                    const town = document.createElementNS(svgNS, "image");
 
-                    const town = document.createElementNS(
-                        svgNS,
-                        "image"
-                    );
-
-                    town.setAttribute(
-                        "href",
-                        riverTerrainPath + "town-01.png"
-                    );
-
+                    town.setAttribute("href", riverTerrainPath + "town-01.png");
                     town.setAttribute("x", x);
                     town.setAttribute("y", y);
-
                     town.setAttribute("width", w);
                     town.setAttribute("height", h);
-
-                    town.setAttribute(
-                        "preserveAspectRatio",
-                        "xMidYMax meet"
-                    );
-
+                    town.setAttribute("preserveAspectRatio", "xMidYMax meet");
                     town.setAttribute("class", "river-town");
 
                     group.appendChild(town);
-
                     occupied.push({ x, y, w, h });
 
                     return;
-
                 }
-
             }
-
         }
-
-        // Bij onvoldoende ruimte blijft alleen de haven staan.
-
+        // Geen vrije plek? Laat de haven staan zonder dorpje.
     });
-}
-
-// ========================================
-// BOMEN OP HET LANDSCHAP
-// ========================================
-
-function renderRiverTrees(map, path, length, width, height) {
-
-    const group = map.querySelector("#riverTrees");
-
-    const svgNS = "http://www.w3.org/2000/svg";
-
-    const treeFiles = [
-        "tree-01.png",
-        "tree-01.png",
-        "tree-01.png",
-        "tree-02.png",
-        "tree-03.png"
-    ];
-
-    const minTreeSize = 45;
-    const maxTreeSize = 75;
-
-    const treeSpacing = 8;
-    const riverClearance = 85;
-
-    const treeAttempts = Math.ceil(height / 12);
-
-    // Rivierpunten verzamelen
-
-    const samples = [];
-
-    for (let d = 0; d < length; d += 5) {
-
-        samples.push(path.getPointAtLength(d));
-
-    }
-
-    samples.push(path.getPointAtLength(length));
-
-    const placed = [];
-
-    // Havens en dorpjes vrijhouden
-
-    const harbors = Array.from(map.querySelectorAll(
-        "#riverHarbors image, #riverTowns image"
-    )).map(image => ({
-
-        x: Number(image.getAttribute("x")),
-        y: Number(image.getAttribute("y")),
-        w: Number(image.getAttribute("width")),
-        h: Number(image.getAttribute("height"))
-
-    }));
-
-    const fragment = document.createDocumentFragment();
-
-    for (let i = 1; i <= treeAttempts; i++) {
-
-        const size =
-            minTreeSize +
-            riverRandom(i * 7 + 1) *
-            (maxTreeSize - minTreeSize);
-
-        const x =
-            size / 2 + 5 +
-            riverRandom(i * 7 + 2) *
-            (width - size - 10);
-
-        const y =
-            size / 2 + 5 +
-            riverRandom(i * 7 + 3) *
-            (height - size - 10);
-
-        // Afstand tot de rivier
-
-        const tooCloseToRiver = samples.some(point =>
-
-            Math.hypot(
-                point.x - x,
-                point.y - y
-            ) < riverClearance + size / Math.SQRT2
-
-        );
-
-        if (tooCloseToRiver) continue;
-
-        // Overlappingen met andere bomen
-
-        const overlapsTree = placed.some(tree =>
-
-            Math.abs(tree.x - x) <
-                (tree.size + size) / 2 + treeSpacing
-            &&
-            Math.abs(tree.y - y) <
-                (tree.size + size) / 2 + treeSpacing
-
-        );
-
-        if (overlapsTree) continue;
-
-        // Overlappingen met havens en dorpjes
-
-        const overlapsHarbor = harbors.some(h =>
-
-            x - size / 2 < h.x + h.w + 8 &&
-            x + size / 2 + 8 > h.x &&
-            y - size / 2 < h.y + h.h + 8 &&
-            y + size / 2 + 8 > h.y
-
-        );
-
-        if (overlapsHarbor) continue;
-
-        const fileIndex = Math.floor(
-            riverRandom(i * 7 + 4) * treeFiles.length
-        );
-
-        const tree = document.createElementNS(
-            svgNS,
-            "image"
-        );
-
-        tree.setAttribute(
-            "href",
-            riverTerrainPath + treeFiles[fileIndex]
-        );
-
-        tree.setAttribute("x", x - size / 2);
-        tree.setAttribute("y", y - size / 2);
-
-        tree.setAttribute("width", size);
-        tree.setAttribute("height", size);
-
-        tree.setAttribute(
-            "preserveAspectRatio",
-            "xMidYMax meet"
-        );
-
-        tree.setAttribute("class", "river-tree");
-
-        fragment.appendChild(tree);
-
-        placed.push({ x, y, size });
-
-    }
-
-    group.appendChild(fragment);
-}
-
-// ========================================
-// LANDSCHAPSDECORATIES EN TOSCANE
-// ========================================
-
-function renderRiverDecorations(
-    map,
-    path,
-    length,
-    width,
-    height,
-    locations,
-    landmarks = false
-) {
-
-    const group = map.querySelector(
-        landmarks ? "#riverLandmarks" : "#riverDecorations"
-    );
-
-    const svgNS = "http://www.w3.org/2000/svg";
-
-    // Toscaanse huisjes en landschapselementen
-
-    const types = landmarks ? [
-
-        { file: "farmhouse-01.png", min: 48, max: 64 },
-        { file: "house-01.png", min: 44, max: 60 },
-        { file: "vineyard-01.png", min: 48, max: 66 },
-        { file: "house-02.png", min: 46, max: 64 },
-        { file: "house-03.png", min: 44, max: 60 },
-        { file: "olive-01.png", min: 42, max: 60 }
-
-    ] : [
-
-        { file: "bush-01.png", min: 22, max: 38 },
-        { file: "mushroom-01.png", min: 12, max: 22 },
-        { file: "stump-01.png", min: 20, max: 30 },
-        { file: "rock-01.png", min: 22, max: 38 }
-
-    ];
-
-    // Instellingen
-
-    const decorationSpacing = landmarks ? 8 : 6;
-
-    const decorationsPerTree = 3;
-
-    const landmarkSpacing = 300;
-
-    const maxLandmarks = 15;
-
-    const trees = map.querySelectorAll("#riverTrees image");
-
-    const target = landmarks
-        ? Math.min(
-            maxLandmarks,
-            Math.ceil(height / landmarkSpacing)
-        )
-        : Math.ceil(trees.length * decorationsPerTree);
-
-    const occupied = [];
-
-    // Bestaande objecten als obstakels onthouden
-
-    map.querySelectorAll(
-        "#riverTrees image, #riverStones image, #riverLandmarks image, #riverHarbors image, #riverTowns image"
-    ).forEach(image => {
-
-        occupied.push({
-            x: Number(image.getAttribute("x")),
-            y: Number(image.getAttribute("y")),
-            w: Number(image.getAttribute("width")),
-            h: Number(image.getAttribute("height"))
-        });
-
-    });
-
-    // Extra ruimte rond lesknoppen en bruggen
-
-    locations.forEach((location, position) => {
-
-        const point = path.getPointAtLength(
-            length * (position + 1) / (locations.length + 1)
-        );
-
-        occupied.push({
-            x: point.x - 75,
-            y: point.y - 42,
-            w: 150,
-            h: 145
-        });
-
-        if (location.lesson.type === "checkpoint-test") {
-
-            occupied.push({
-                x: point.x - 85,
-                y: point.y - 85,
-                w: 170,
-                h: 170
-            });
-
-        }
-
-    });
-
-    // Rivierpunten verzamelen
-
-    const samples = [];
-
-    for (let d = 0; d < length; d += 5) {
-
-        samples.push(path.getPointAtLength(d));
-
-    }
-
-    samples.push(path.getPointAtLength(length));
-
-    const fragment = document.createDocumentFragment();
-
-    let placed = 0;
-
-    let lastPlacedSection = -1;
-
-    const attempts = Math.max(
-        target * (landmarks ? 150 : 35),
-        100
-    );
-
-    for (let i = 0; i < attempts; i++) {
-
-        if (placed >= target) break;
-
-        const section = Math.floor(i / 150);
-
-        if (
-            landmarks &&
-            section === lastPlacedSection
-        ) continue;
-
-        if (
-            landmarks &&
-            section >= target
-        ) break;
-
-        const seed =
-            (landmarks ? 200000 : 100000) + i * 7;
-
-        const type = landmarks
-            ? types[section % types.length]
-            : types[Math.floor(
-                riverRandom(seed + 1) * types.length
-            )];
-
-        const size =
-            type.min +
-            riverRandom(seed + 2) *
-            (type.max - type.min);
-
-        const x =
-            5 +
-            riverRandom(seed + 3) *
-            (width - size - 10);
-
-        const sectionHeight =
-            height / Math.max(1, target);
-
-        const y = landmarks
-            ? section * sectionHeight + 5 +
-                riverRandom(seed + 4) *
-                Math.max(0, sectionHeight - size - 10)
-            : 5 +
-                riverRandom(seed + 4) *
-                (height - size - 10);
-
-        const cx = x + size / 2;
-        const cy = y + size / 2;
-
-        // Water vrijhouden
-
-        const inWater = samples.some(point =>
-
-            Math.hypot(
-                point.x - cx,
-                point.y - cy
-            ) < 49 + 4 + size / Math.SQRT2
-
-        );
-
-        if (inWater) continue;
-
-        // Overlappingen voorkomen
-
-        const overlaps = occupied.some(item =>
-
-            x < item.x + item.w + decorationSpacing &&
-            x + size + decorationSpacing > item.x &&
-            y < item.y + item.h + decorationSpacing &&
-            y + size + decorationSpacing > item.y
-
-        );
-
-        if (overlaps) continue;
-
-        const decoration = document.createElementNS(
-            svgNS,
-            "image"
-        );
-
-        decoration.setAttribute(
-            "href",
-            riverTerrainPath + type.file
-        );
-
-        decoration.setAttribute("x", x);
-        decoration.setAttribute("y", y);
-
-        decoration.setAttribute("width", size);
-        decoration.setAttribute("height", size);
-
-        decoration.setAttribute(
-            "preserveAspectRatio",
-            "xMidYMax meet"
-        );
-
-        decoration.setAttribute(
-            "class",
-            landmarks
-                ? "river-landmark"
-                : "river-decoration"
-        );
-
-        fragment.appendChild(decoration);
-
-        occupied.push({
-            x,
-            y,
-            w: size,
-            h: size
-        });
-
-        placed++;
-
-        if (landmarks) {
-
-            lastPlacedSection = section;
-
-        }
-
-    }
-
-    group.appendChild(fragment);
 }
 
 // ========================================
@@ -1185,13 +662,9 @@ function updateRiverMap() {
         }
 
         if (!unlocked) {
-
             icon = "lesson-locked.png";
-
         } else if (completed) {
-
             icon = "lesson-complete.png";
-
         }
 
         button.querySelector("img").src =
@@ -1200,20 +673,10 @@ function updateRiverMap() {
         button.querySelector(".river-location-name")
             .textContent = lesson.title;
 
-        button.setAttribute(
-            "aria-label",
-            lesson.title
-        );
+        button.setAttribute("aria-label", lesson.title);
 
-        button.classList.toggle(
-            "completed",
-            completed
-        );
-
-        button.classList.toggle(
-            "locked",
-            !unlocked
-        );
+        button.classList.toggle("completed", completed);
+        button.classList.toggle("locked", !unlocked);
 
         button.classList.toggle(
             "available",
@@ -1257,7 +720,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (lessonList && !document.getElementById("riverMap")) {
 
         lessonList.before(renderRiverMap());
-
         updateRiverMap();
 
     }
@@ -1292,6 +754,198 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 });
+// Bomen op het gras plaatsen, met vaste willekeurige posities.
+function renderRiverTrees(map, path, length, width, height) {
+    const group = map.querySelector("#riverTrees");
+    const samples = [];
+    for (let d = 0; d < length; d += 5) {
+        samples.push(path.getPointAtLength(d));
+    }
+    samples.push(path.getPointAtLength(length));
+    const placed = [];
+    const harbors = Array.from(map.querySelectorAll("#riverHarbors image, #riverTowns image")).map(image => ({
+        x: Number(image.getAttribute("x")),
+        y: Number(image.getAttribute("y")),
+        w: Number(image.getAttribute("width")),
+        h: Number(image.getAttribute("height"))
+    }));
+    const types = ["tree-01.png", "tree-01.png", "tree-01.png", "tree-02.png", "tree-03.png"];
+    for (let i = 1; i <= Math.ceil(height / 12); i++) {
+        const size = 45 + riverRandom(i * 7 + 1) * 30;
+        const x = size / 2 + 5 + riverRandom(i * 7 + 2) * (width - size - 10);
+        const y = size / 2 + 5 + riverRandom(i * 7 + 3) * (height - size - 10);
+        // Houd de volledige afbeelding vrij van water, stenen en leslabels.
+        if (samples.some(p => Math.hypot(p.x - x, p.y - y) < 85 + size / Math.SQRT2)) continue;
+        if (placed.some(p => Math.abs(p.x - x) < (p.size + size) / 2 + 8 && Math.abs(p.y - y) < (p.size + size) / 2 + 8)) continue;
+        // Boom mag niet op de haven staan.
+        if (harbors.some(h =>
+            x - size / 2 < h.x + h.w + 8 &&
+            x + size / 2 + 8 > h.x &&
+            y - size / 2 < h.y + h.h + 8 &&
+            y + size / 2 + 8 > h.y
+        )) continue;
+        const tree = document.createElementNS("http://www.w3.org/2000/svg", "image");
+        tree.setAttribute("href", riverTerrainPath + types[Math.floor(riverRandom(i * 7 + 4) * types.length)]);
+        tree.setAttribute("x", x - size / 2);
+        tree.setAttribute("y", y - size / 2);
+        tree.setAttribute("width", size);
+        tree.setAttribute("height", size);
+        tree.setAttribute("preserveAspectRatio", "xMidYMax meet");
+        group.appendChild(tree);
+        placed.push({x, y, size});
+    }
+}
+
+// ========================================
+// KLEINE LANDSCHAPSDECORATIES
+// ========================================
+
+function renderRiverDecorations(map, path, length, width, height, locations, landmarks = false) {
+
+    const group = map.querySelector(landmarks ? "#riverLandmarks" : "#riverDecorations");
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    const types = landmarks ? [
+        { file: "farmhouse-01.png", min: 48, max: 64 },
+        { file: "house-01.png", min: 44, max: 60 },
+        { file: "vineyard-01.png", min: 48, max: 66 },
+        { file: "house-02.png", min: 46, max: 64 },
+        { file: "house-03.png", min: 44, max: 60 },
+        { file: "olive-01.png", min: 42, max: 60 }
+    ] : [
+        { file: "bush-01.png", min: 22, max: 38 },
+        { file: "mushroom-01.png", min: 12, max: 22 },
+        { file: "stump-01.png", min: 20, max: 30 },
+        { file: "rock-01.png", min: 22, max: 38 }
+    ];
+
+    const decorationSpacing = landmarks ? 8 : 6;
+    const decorationsPerTree = 3;
+
+    const trees = map.querySelectorAll("#riverTrees image");
+    const landmarkSpacing = 300;
+    const maxLandmarks = 15;
+
+    const target = landmarks
+        ? Math.min(maxLandmarks, Math.ceil(height / landmarkSpacing))
+        : Math.ceil(trees.length * decorationsPerTree);
+
+    const occupied = [];
+
+    // Bomen en oeverstenen als obstakels onthouden.
+    map.querySelectorAll("#riverTrees image, #riverStones image, #riverLandmarks image, #riverHarbors image, #riverTowns image")
+        .forEach(image => {
+            occupied.push({
+                x: Number(image.getAttribute("x")),
+                y: Number(image.getAttribute("y")),
+                w: Number(image.getAttribute("width")),
+                h: Number(image.getAttribute("height"))
+            });
+        });
+
+    // Extra ruimte rond de knoppen en hun lesnamen.
+    locations.forEach((location, position) => {
+        const point = path.getPointAtLength(
+            length * (position + 1) / (locations.length + 1)
+        );
+
+        occupied.push({
+            x: point.x - 75,
+            y: point.y - 42,
+            w: 150,
+            h: 145
+        });
+
+        // Ook de gedraaide checkpointbrug zelf vrijhouden.
+        if (location.lesson.type === "checkpoint-test") {
+            occupied.push({
+                x: point.x - 85,
+                y: point.y - 85,
+                w: 170,
+                h: 170
+            });
+        }
+    });
+
+    // Punten op de middenlijn om het water vrij te houden.
+    const samples = [];
+
+    for (let d = 0; d < length; d += 5) {
+        samples.push(path.getPointAtLength(d));
+    }
+
+    samples.push(path.getPointAtLength(length));
+
+    const fragment = document.createDocumentFragment();
+
+    let placed = 0;
+    let lastPlacedSection = -1;
+
+    // Elke kandidaat krijgt een vaste, afzonderlijke random seed.
+    for (let i = 0; i < Math.max(target * (landmarks ? 150 : 35), 100); i++) {
+
+        if (placed >= target) break;
+
+        const section = Math.floor(i / 150);
+        if (landmarks && section === lastPlacedSection) continue;
+        if (landmarks && section >= target) break;
+
+        const seed = (landmarks ? 200000 : 100000) + i * 7;
+
+        const type = landmarks
+            ? types[section % types.length]
+            : types[Math.floor(riverRandom(seed + 1) * types.length)];
+
+        const size = type.min +
+            riverRandom(seed + 2) * (type.max - type.min);
+
+        const x = 5 + riverRandom(seed + 3) * (width - size - 10);
+        // Verdeel grotere elementen over de hele kaart.
+        const sectionHeight = height / Math.max(1, target);
+        const y = landmarks
+            ? section * sectionHeight + 5 +
+                riverRandom(seed + 4) * Math.max(0, sectionHeight - size - 10)
+            : 5 + riverRandom(seed + 4) * (height - size - 10);
+
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+
+        const inWater = samples.some(point =>
+            Math.hypot(point.x - cx, point.y - cy)
+                < 49 + 4 + size / Math.SQRT2
+        );
+
+        if (inWater) continue;
+
+        const overlaps = occupied.some(item =>
+            x < item.x + item.w + decorationSpacing &&
+            x + size + decorationSpacing > item.x &&
+            y < item.y + item.h + decorationSpacing &&
+            y + size + decorationSpacing > item.y
+        );
+
+        if (overlaps) continue;
+
+        const decoration = document.createElementNS(svgNS, "image");
+
+        decoration.setAttribute("href", riverTerrainPath + type.file);
+        decoration.setAttribute("x", x);
+        decoration.setAttribute("y", y);
+        decoration.setAttribute("width", size);
+        decoration.setAttribute("height", size);
+        decoration.setAttribute("preserveAspectRatio", "xMidYMax meet");
+        decoration.setAttribute("class", landmarks ? "river-landmark" : "river-decoration");
+
+        fragment.appendChild(decoration);
+
+        occupied.push({ x, y, w: size, h: size });
+
+        placed++;
+        if (landmarks) lastPlacedSection = section;
+    }
+
+    group.appendChild(fragment);
+}
 
 // ========================================
 // OCTUNO - ZWEMMENDE MASCOTTE
@@ -1300,28 +954,19 @@ document.addEventListener("DOMContentLoaded", () => {
 (function () {
 
     const svgNS = "http://www.w3.org/2000/svg";
-
     const mascotFile =
         "assets/worlds/italian/rivers/tuscany/terrain/octuno-swim.png";
-
-    // Instellingen van Octuno
 
     const mascotSize = 46;
     const approachDistance = 110;
     const swimDuration = 1100;
 
-    // ========================================
-    // DOBBERANIMATIE
-    // ========================================
-
+    // Dobberen, zonder de positie op het rivierpad te veranderen.
     function addMascotStyle() {
 
-        if (document.getElementById("riverMascotStyle")) {
-            return;
-        }
+        if (document.getElementById("riverMascotStyle")) return;
 
         const style = document.createElement("style");
-
         style.id = "riverMascotStyle";
 
         style.textContent = `
@@ -1335,82 +980,52 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             @keyframes octunoRiverBob {
-
-                0%, 100% {
-                    transform: translateY(0);
-                }
-
-                50% {
-                    transform: translateY(-3px);
-                }
-
+                0%, 100% { transform: translateY(0); }
+                50% { transform: translateY(-3px); }
             }
 
             @media (prefers-reduced-motion: reduce) {
-
                 #riverMascot image {
                     animation: none;
                 }
-
             }
         `;
 
         document.head.appendChild(style);
-
     }
-
-    // ========================================
-    // OCTUNO OP DE KAART PLAATSEN
-    // ========================================
 
     function startMascot() {
 
         const map = document.getElementById("riverMap");
 
-        if (!map || map.querySelector("#riverMascot")) {
-            return;
-        }
+        if (!map || map.querySelector("#riverMascot")) return;
 
         const svg = map.querySelector("svg");
-
         const path = map.querySelector("#riverCenterLine");
 
         if (!svg || !path) return;
 
         addMascotStyle();
 
-        // Grafische laag voor de mascotte
-
-        const group = document.createElementNS(
-            svgNS,
-            "g"
-        );
+        // De mascotte zit boven de landschapslagen,
+        // maar onder de aanklikbare lesknoppen.
+        const group = document.createElementNS(svgNS, "g");
 
         group.setAttribute("id", "riverMascot");
         group.setAttribute("aria-hidden", "true");
         group.setAttribute("pointer-events", "none");
         group.setAttribute("visibility", "hidden");
 
-        const image = document.createElementNS(
-            svgNS,
-            "image"
-        );
+        const image = document.createElementNS(svgNS, "image");
 
         image.setAttribute("href", mascotFile);
-
         image.setAttribute("x", -mascotSize / 2);
         image.setAttribute("y", -mascotSize / 2);
-
         image.setAttribute("width", mascotSize);
         image.setAttribute("height", mascotSize);
-
-        image.setAttribute(
-            "preserveAspectRatio",
-            "xMidYMid meet"
-        );
+        image.setAttribute("preserveAspectRatio", "xMidYMid meet");
 
         group.appendChild(image);
-
         svg.appendChild(group);
 
         let currentDistance = null;
@@ -1421,16 +1036,12 @@ document.addEventListener("DOMContentLoaded", () => {
             "(prefers-reduced-motion: reduce)"
         );
 
-        // ========================================
-        // POSITIE VAN OCTUNO
-        // ========================================
-
         function setPosition(distance) {
 
-    const point = riverCityPoint(
-        map,
-        path.getPointAtLength(distance)
-    );
+            const point = riverCityPoint(
+                map,
+                path.getPointAtLength(distance)
+            );
 
             group.setAttribute(
                 "transform",
@@ -1438,45 +1049,29 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             currentDistance = distance;
-
         }
-
-        // ========================================
-        // NAAR DE VOLGENDE LES ZWEMMEN
-        // ========================================
 
         function swimTo(destination) {
 
-            if (destination === targetDistance) {
-                return;
-            }
+            if (destination === targetDistance) return;
 
             targetDistance = destination;
 
             if (currentFrame) {
-
                 cancelAnimationFrame(currentFrame);
-
                 currentFrame = 0;
-
             }
-
-            // Bij de eerste keer direct op de juiste plek zetten
 
             if (
                 currentDistance === null ||
                 reducedMotion.matches ||
                 map.getBoundingClientRect().width === 0
             ) {
-
                 setPosition(destination);
-
                 return;
-
             }
 
             const from = currentDistance;
-
             const startTime = performance.now();
 
             function animate(now) {
@@ -1486,8 +1081,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     (now - startTime) / swimDuration
                 );
 
-                // Soepel versnellen en afremmen
-
+                // Soepel versnellen en afremmen.
                 const eased =
                     progress * progress * (3 - 2 * progress);
 
@@ -1496,26 +1090,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
                 if (progress < 1) {
-
-                    currentFrame =
-                        requestAnimationFrame(animate);
-
+                    currentFrame = requestAnimationFrame(animate);
                 } else {
-
                     currentFrame = 0;
-
                 }
-
             }
 
-            currentFrame =
-                requestAnimationFrame(animate);
-
+            currentFrame = requestAnimationFrame(animate);
         }
-
-        // ========================================
-        // VOORTGANG CONTROLEREN
-        // ========================================
 
         function updateMascot() {
 
@@ -1525,70 +1107,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!buttons.length) return;
 
-            // Eerstvolgende beschikbare les zoeken
-
             let target = buttons.find(button =>
-
                 button.classList.contains("available")
-
             );
 
             const allCompleted = buttons.every(button =>
-
                 button.classList.contains("completed")
-
             );
 
-            // Als er geen beschikbare les meer is,
-            // zoeken we de laatst voltooide les.
-
             if (!target) {
-
                 target = buttons.slice().reverse().find(button =>
-
                     button.classList.contains("completed")
-
                 );
-
             }
 
             if (!target) {
-
-                if (currentFrame) {
-                    cancelAnimationFrame(currentFrame);
-                }
-
+                if (currentFrame) cancelAnimationFrame(currentFrame);
                 currentFrame = 0;
-
-                group.setAttribute(
-                    "visibility",
-                    "hidden"
-                );
-
+                group.setAttribute("visibility", "hidden");
                 targetDistance = null;
-
                 return;
-
             }
 
             const length = path.getTotalLength();
-
             const position = buttons.indexOf(target);
-
             const lessonDistance =
                 length * (position + 1) / (buttons.length + 1);
 
-            // Voldoende afstand tot de lesknop houden
-
-            const step =
-                length / (buttons.length + 1);
-
-            const gap = Math.min(
-                approachDistance,
-                step * 0.62
-            );
-
-            // Bij een afgeronde rivier voorbij de finish zwemmen
+            // Blijf vlak voor de les, zodat de lesknop vrij blijft.
+            // Bij een afgeronde rivier zwemt Octuno voorbij de finish.
+            const step = length / (buttons.length + 1);
+            const gap = Math.min(approachDistance, step * 0.62);
 
             const destination = Math.max(
                 0,
@@ -1598,71 +1147,41 @@ document.addEventListener("DOMContentLoaded", () => {
                 )
             );
 
-            group.setAttribute(
-                "visibility",
-                "visible"
-            );
-
+            group.setAttribute("visibility", "visible");
             swimTo(destination);
-
         }
 
-        // ========================================
-        // AUTOMATISCH VOORTGANG VOLGEN
-        // ========================================
-
-        const observer = new MutationObserver(
-            updateMascot
-        );
+        // Reageer op de bestaande voortgangsstatus van de lessen.
+        // Geen wijzigingen aan voortgangsopslag of toetsregels.
+        const observer = new MutationObserver(updateMascot);
 
         observer.observe(map, {
-
             subtree: true,
-
             attributes: true,
-
             attributeFilter: ["class"]
-
         });
-window.octunoStopRiverMascot = function () {
 
-    observer.disconnect();
+        window.octunoStopRiverMascot = function () {
+            observer.disconnect();
+            if (currentFrame) cancelAnimationFrame(currentFrame);
+            group.remove();
+            window.octunoStopRiverMascot = null;
+        };
 
-    if (currentFrame) {
-        cancelAnimationFrame(currentFrame);
-    }
-
-    group.remove();
-
-    window.octunoStopRiverMascot = null;
-
-};
         updateMascot();
-
     }
 
-    // ========================================
-    // OCTUNO STARTEN
-    // ========================================
-window.octunoStartRiverMascot = startMascot;
+    window.octunoStartRiverMascot = startMascot;
+
+    // Wacht totdat het bestaande rivierkaartscript de kaart heeft gemaakt.
     function init() {
-
         requestAnimationFrame(startMascot);
-
     }
 
     if (document.readyState === "loading") {
-
-        document.addEventListener(
-            "DOMContentLoaded",
-            init,
-            { once: true }
-        );
-
+        document.addEventListener("DOMContentLoaded", init, { once: true });
     } else {
-
         init();
-
     }
 
 })();
@@ -1675,6 +1194,8 @@ window.octunoStartRiverMascot = startMascot;
 
     const storageKey = "octuno_active_river_it_v1";
 
+    // De gekozen rivier wordt apart opgeslagen.
+    // Lesvoortgang blijft in de bestaande opslag.
     function getSavedRiver() {
         try {
             return localStorage.getItem(storageKey) || "basic";
@@ -1687,24 +1208,18 @@ window.octunoStartRiverMascot = startMascot;
         try {
             localStorage.setItem(storageKey, id);
         } catch {
-            // Rivierkeuze werkt ook zonder opslag.
+            // De rivierkeuze werkt ook zonder opslag.
         }
     }
-
-    // ========================================
-    // STIJL VAN HET RIVIERMENU
-    // ========================================
 
     function addStyle() {
 
         if (document.getElementById("riverNavigationStyle")) return;
 
         const style = document.createElement("style");
-
         style.id = "riverNavigationStyle";
 
         style.textContent = `
-
             #riverJunction {
                 max-width: 520px;
                 box-sizing: border-box;
@@ -1716,24 +1231,19 @@ window.octunoStartRiverMascot = startMascot;
                 color: #493921;
                 text-align: center;
             }
-
-            #riverJunction h2,
-            #riverChooser h2 {
+            #riverJunction h2, #riverChooser h2 {
                 margin: 0 0 10px;
                 font-size: 15px;
                 line-height: 1.6;
             }
-
             .octuno-river-grid {
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 8px;
             }
-
             #riverJunction .octuno-river-grid {
                 grid-template-columns: repeat(3, minmax(0, 1fr));
             }
-
             .octuno-river-choice {
                 min-width: 0;
                 padding: 10px 6px !important;
@@ -1748,32 +1258,26 @@ window.octunoStartRiverMascot = startMascot;
                 cursor: pointer;
                 box-shadow: none !important;
             }
-
             .octuno-river-choice:disabled {
                 opacity: .65;
                 cursor: not-allowed;
             }
-
             .octuno-river-choice[aria-pressed="true"] {
                 background: #DCEBCB !important;
                 border-color: #487844 !important;
             }
-
             .octuno-river-choice span {
                 display: block;
                 overflow-wrap: anywhere;
             }
-
-            .river-choice-icon {
+            .octuno-river-choice .river-choice-icon {
                 font-size: 22px;
                 margin-bottom: 5px;
             }
-
-            .river-choice-status {
+            .octuno-river-choice .river-choice-status {
                 font-size: 11px;
                 margin-top: 5px;
             }
-
             #riverSwitchButton {
                 position: fixed !important;
                 right: 12px;
@@ -1788,7 +1292,6 @@ window.octunoStartRiverMascot = startMascot;
                 border-radius: 8px !important;
                 box-shadow: 0 3px 0 #654A30 !important;
             }
-
             #riverChooser {
                 position: fixed;
                 z-index: 81;
@@ -1805,20 +1308,15 @@ window.octunoStartRiverMascot = startMascot;
                 border-radius: 10px;
                 box-shadow: 0 5px 15px #0004;
             }
-
-            #riverChooser[hidden],
-            #riverJunction[hidden],
-            #riverEmptyNotice[hidden],
-            #riverMap[hidden] {
+            #riverChooser[hidden], #riverJunction[hidden],
+            #riverEmptyNotice[hidden], #riverMap[hidden] {
                 display: none !important;
             }
-
             #riverChooserClose {
                 width: 100%;
                 margin-top: 10px;
                 font-size: 12px !important;
             }
-
             #riverEmptyNotice {
                 text-align: center;
                 margin: 15px auto;
@@ -1827,44 +1325,46 @@ window.octunoStartRiverMascot = startMascot;
                 background: #FFF4D6;
                 border: 2px solid #8B6B42;
             }
-
             .octuno-fork {
                 height: 110px;
                 position: relative;
                 margin: 0 4px 8px;
             }
-
+            .octuno-fork::before {
+                content: "";
+                position: absolute;
+                left: calc(50% - 13px);
+                width: 26px;
+                height: 50px;
+                bottom: 0;
+                background: #5298C5;
+                border: 2px solid #8B6B42;
+                border-top: 0;
+                border-radius: 0 0 8px 8px;
+                box-sizing: border-box;
+            }
             .octuno-fork svg {
                 width: 100%;
                 height: 100%;
                 display: block;
             }
-
         `;
 
         document.head.appendChild(style);
-
     }
-
-    // ========================================
-    // RIVIERNAVIGATIE STARTEN
-    // ========================================
 
     function startNavigation() {
 
         const course = document.getElementById("course");
         const list = document.getElementById("lessonList");
 
-        if (!course || !list ||
-            document.getElementById("riverSwitchButton")) {
+        if (!course || !list || document.getElementById("riverSwitchButton")) {
             return;
         }
 
         if (typeof riverRoutes === "undefined" ||
             typeof riverUnlocked !== "function" ||
-            typeof renderRiverMap !== "function") {
-            return;
-        }
+            typeof renderRiverMap !== "function") return;
 
         addStyle();
 
@@ -1877,53 +1377,30 @@ window.octunoStartRiverMascot = startMascot;
             leisure: "⚽"
         };
 
-        // ========================================
-        // RIVIERSPLITSING
-        // ========================================
-
+        // Riviersplitsing boven aan de basisrivier.
         const junction = document.createElement("section");
-
         junction.id = "riverJunction";
-
         junction.innerHTML = `
             <h2>Riviersplitsing</h2>
-
             <div class="octuno-river-grid"></div>
-
             <div class="octuno-fork" aria-hidden="true">
-
-                <svg viewBox="0 0 300 110"
-                     preserveAspectRatio="none">
-
-                    <path d="M150 108 V65
-                             Q150 45 50 30 V0
+                <svg viewBox="0 0 300 110" preserveAspectRatio="none">
+                    <path d="M150 108 V65 Q150 45 50 30 V0
                              M150 65 V0
-                             M150 65
-                             Q150 45 250 30 V0"
-                          fill="none"
-                          stroke="#8B6B42"
-                          stroke-width="26"
-                          stroke-linecap="round"/>
-
-                    <path d="M150 108 V65
-                             Q150 45 50 30 V0
+                             M150 65 Q150 45 250 30 V0"
+                          fill="none" stroke="#8B6B42"
+                          stroke-width="26" stroke-linecap="round"/>
+                    <path d="M150 108 V65 Q150 45 50 30 V0
                              M150 65 V0
-                             M150 65
-                             Q150 45 250 30 V0"
-                          fill="none"
-                          stroke="#5298C5"
-                          stroke-width="22"
-                          stroke-linecap="round"/>
-
+                             M150 65 Q150 45 250 30 V0"
+                          fill="none" stroke="#5298C5"
+                          stroke-width="22" stroke-linecap="round"/>
                 </svg>
-
             </div>
-
             <b>Basisrivier</b>
         `;
 
         const emptyNotice = document.createElement("div");
-
         emptyNotice.id = "riverEmptyNotice";
         emptyNotice.hidden = true;
 
@@ -1936,102 +1413,57 @@ window.octunoStartRiverMascot = startMascot;
             list.before(junction, emptyNotice);
         }
 
-        // ========================================
-        // PERMANENTE RIVIERKNOP
-        // ========================================
-
+        // Permanente knop voor het wisselen van rivier.
         const switchButton = document.createElement("button");
-
         switchButton.id = "riverSwitchButton";
         switchButton.type = "button";
-        switchButton.textContent = "↔ Rivieren";
-
         switchButton.setAttribute("aria-expanded", "false");
         switchButton.setAttribute("aria-controls", "riverChooser");
-
         course.appendChild(switchButton);
 
-        // ========================================
-        // RIVIERKEUZEMENU
-        // ========================================
-
         const chooser = document.createElement("section");
-
         chooser.id = "riverChooser";
         chooser.hidden = true;
-
         chooser.setAttribute("aria-label", "Kies je rivier");
 
         chooser.innerHTML = `
             <h2>Kies je rivier</h2>
-
             <div class="octuno-river-grid"></div>
-
-            <button type="button" id="riverChooserClose">
-                Sluiten
-            </button>
+            <button type="button" id="riverChooserClose">Sluiten</button>
         `;
 
         course.appendChild(chooser);
 
-        const closeButton =
-            chooser.querySelector("#riverChooserClose");
+        const closeButton = chooser.querySelector("#riverChooserClose");
 
         function closeChooser() {
-
             chooser.hidden = true;
-
-            switchButton.setAttribute(
-                "aria-expanded", "false"
-            );
-
+            switchButton.setAttribute("aria-expanded", "false");
         }
 
         function openChooser() {
-
             refreshChoices();
-
             chooser.hidden = false;
-
-            switchButton.setAttribute(
-                "aria-expanded", "true"
-            );
-
+            switchButton.setAttribute("aria-expanded", "true");
             chooser.querySelector("button:not(:disabled)")?.focus();
-
         }
 
         switchButton.addEventListener("click", () => {
-
-            if (chooser.hidden) {
-                openChooser();
-            } else {
-                closeChooser();
-            }
-
+            if (chooser.hidden) openChooser();
+            else closeChooser();
         });
 
         closeButton.addEventListener("click", () => {
-
             closeChooser();
             switchButton.focus();
-
         });
 
         document.addEventListener("keydown", event => {
-
             if (event.key === "Escape" && !chooser.hidden) {
-
                 closeChooser();
                 switchButton.focus();
-
             }
-
         });
-
-        // ========================================
-        // RIVIERKNOPPEN AANMAKEN
-        // ========================================
 
         function createChoice(river) {
 
@@ -2050,22 +1482,17 @@ window.octunoStartRiverMascot = startMascot;
             );
 
             const icon = document.createElement("span");
-
             icon.className = "river-choice-icon";
             icon.textContent = icons[river.id] || "🌊";
 
             const name = document.createElement("span");
-
             name.textContent = river.name;
 
             const status = document.createElement("span");
-
             status.className = "river-choice-status";
 
             const done = river.route.filter(lesson =>
-                completedLessons.includes(
-                    lessons.indexOf(lesson)
-                )
+                completedLessons.includes(lessons.indexOf(lesson))
             ).length;
 
             status.textContent = !unlocked
@@ -2076,17 +1503,10 @@ window.octunoStartRiverMascot = startMascot;
 
             button.append(icon, name, status);
 
-            button.addEventListener("click", () => {
-                switchRiver(river.id);
-            });
+            button.addEventListener("click", () => switchRiver(river.id));
 
             return button;
-
         }
-
-        // ========================================
-        // VOORTGANG VAN RIVIEREN BIJWERKEN
-        // ========================================
 
         function refreshChoices() {
 
@@ -2094,53 +1514,41 @@ window.octunoStartRiverMascot = startMascot;
                 river => river.id === window.octunoActiveRiver
             );
 
-            switchButton.textContent = "↔ Rivieren";
+            switchButton.textContent =
+                "↔ Rivieren";
             switchButton.title = active?.name || "Basisrivier";
 
-            const junctionGrid =
-                junction.querySelector(".octuno-river-grid");
+            const junctionGrid = junction.querySelector(".octuno-river-grid");
 
             junctionGrid.replaceChildren(
-                ...entries
-                    .filter(river => river.id !== "basic")
+                ...entries.filter(river => river.id !== "basic")
                     .map(createChoice)
             );
 
-           junction.hidden = true;
+            junction.hidden = true;
 
-if (active?.id === "basic") {
-
-    renderIntegratedRiverJunction(
-        document.getElementById("riverMap"),
-        Array.from(junctionGrid.children)
-    );
-
-}
-
-            chooser.querySelector(".octuno-river-grid")
-                .replaceChildren(
-                    ...entries.map(createChoice)
+            if (active?.id === "basic") {
+                renderIntegratedRiverJunction(
+                    document.getElementById("riverMap"),
+                    Array.from(junctionGrid.children)
                 );
+            }
 
-            emptyNotice.hidden =
-                !active || active.route.length > 0;
+            chooser.querySelector(".octuno-river-grid").replaceChildren(
+                ...entries.map(createChoice)
+            );
 
+            emptyNotice.hidden = !active || active.route.length > 0;
             emptyNotice.textContent = active
                 ? active.name + ": hier komen binnenkort nieuwe lessen."
                 : "";
-
         }
-
-        // ========================================
-        // WISSELEN VAN RIVIER
-        // ========================================
 
         function switchRiver(id, focus = true) {
 
-            const river = entries.find(
-                item => item.id === id
-            );
+            const river = entries.find(item => item.id === id);
 
+            // Gebruik dezelfde ontgrendelregels als de app.
             if (!river || !riverUnlocked(river)) return;
 
             if (window.octunoActiveRiver !== id ||
@@ -2148,119 +1556,69 @@ if (active?.id === "basic") {
 
                 window.octunoActiveRiver = id;
 
-                const oldMap =
-                    document.getElementById("riverMap");
+                const oldMap = document.getElementById("riverMap");
 
-                // Octuno van de oude kaart verwijderen.
-
+                // Ruim de animatie van de oude kaart op.
                 if (typeof window.octunoStopRiverMascot === "function") {
-
                     window.octunoStopRiverMascot();
-
                 }
-
-                // De gekozen rivier tekenen.
 
                 const newMap = renderRiverMap();
 
                 if (oldMap) {
-
                     oldMap.replaceWith(newMap);
-
                 } else {
-
                     junction.after(newMap);
-
                 }
 
                 updateRiverMap();
 
-                // Octuno op de nieuwe rivier plaatsen.
-
                 if (typeof window.octunoStartRiverMascot === "function") {
-
                     window.octunoStartRiverMascot();
-
                 }
-
             }
 
             saveRiver(id);
-
             refreshChoices();
             closeChooser();
 
-            const currentMap =
-                document.getElementById("riverMap");
+            const currentMap = document.getElementById("riverMap");
 
             if (currentMap) {
-
                 currentMap.hidden = river.route.length === 0;
-
             }
-
-            // Automatisch naar de huidige les scrollen.
 
             if (focus) {
 
                 requestAnimationFrame(() => {
 
                     if (river.route.length === 0) {
-
-                        emptyNotice.scrollIntoView({
-                            block: "center"
-                        });
-
+                        emptyNotice.scrollIntoView({ block: "center" });
                         return;
-
                     }
 
-                    const next = currentMap?.querySelector(
-                        ".river-location.available"
-                    );
+                    const next = currentMap?.querySelector(".river-location.available");
 
-                    const completed = currentMap?.querySelectorAll(
-                        ".river-location.completed"
-                    );
+                    const completed = currentMap?.querySelectorAll(".river-location.completed");
 
-                    (
-                        next ||
-                        completed?.[completed.length - 1] ||
-                        currentMap
-                    )?.scrollIntoView({
-                        block: "center",
-                        behavior: "auto"
-                    });
+                    (next || completed?.[completed.length - 1] || currentMap)
+                        ?.scrollIntoView({ block: "center", behavior: "auto" });
 
                 });
 
-                switchButton.focus({
-                    preventScroll: true
-                });
-
+                switchButton.focus({ preventScroll: true });
             }
-
         }
 
-        // ========================================
-        // NA HET AFRONDEN VAN EEN LES
-        // ========================================
-
-        let wasVisible =
-            !course.classList.contains("hidden");
-
+        // Bij terugkeer vanuit een les worden de rivierstatussen bijgewerkt.
+        let wasVisible = !course.classList.contains("hidden");
         let unlockedNoticeShown = false;
 
         const observer = new MutationObserver(() => {
 
-            const visible =
-                !course.classList.contains("hidden");
+            const visible = !course.classList.contains("hidden");
 
-            if (!visible) {
-
-                closeChooser();
-
-            }
+            if (!visible) closeChooser();
 
             if (visible) {
 
@@ -2278,7 +1636,6 @@ if (active?.id === "basic") {
                     openChooser();
 
                 }
-
             }
 
             wasVisible = visible;
@@ -2286,45 +1643,27 @@ if (active?.id === "basic") {
         });
 
         observer.observe(course, {
-
             attributes: true,
             attributeFilter: ["class"]
-
         });
-
-        // ========================================
-        // LAATST GEKOZEN RIVIER HERSTELLEN
-        // ========================================
 
         const saved = getSavedRiver();
 
         const restored = entries.find(
-            river => river.id === saved &&
-            riverUnlocked(river)
+            river => river.id === saved && riverUnlocked(river)
         );
 
         switchRiver(restored?.id || "basic", false);
-
     }
 
     function init() {
-
         requestAnimationFrame(startNavigation);
-
     }
 
     if (document.readyState === "loading") {
-
-        document.addEventListener(
-            "DOMContentLoaded",
-            init,
-            { once: true }
-        );
-
+        document.addEventListener("DOMContentLoaded", init, { once: true });
     } else {
-
         init();
-
     }
 
 })();
@@ -2347,22 +1686,16 @@ function renderIntegratedRiverJunction(map, buttons) {
     const old = svg.viewBox.baseVal;
 
     function element(tag, attributes) {
-
         const node = document.createElementNS(ns, tag);
 
         Object.entries(attributes).forEach(([key, value]) => {
-
             node.setAttribute(key, value);
-
         });
 
         return node;
-
     }
 
-    // ========================================
-    // RIVIERKAART VERLENGEN
-    // ========================================
+    // De kaart naar boven uitbreiden. Slechts eenmaal per kaart.
 
     if (!map.querySelector("#integratedRiverFork")) {
 
@@ -2370,161 +1703,89 @@ function renderIntegratedRiverJunction(map, buttons) {
         const height = old.height;
         const center = width / 2;
 
-        svg.setAttribute(
-            "viewBox",
+        svg.setAttribute("viewBox",
             `0 ${-extra} ${width} ${height + extra}`
         );
 
-        // Bestaande lesknoppen op hun plek houden.
-
         map.querySelectorAll(".river-location").forEach(button => {
 
-            const y =
-                parseFloat(button.style.top) / 100 * height;
-
-            button.style.top =
-                (y + extra) / (height + extra) * 100 + "%";
+            const y = parseFloat(button.style.top) / 100 * height;
+            button.style.top = (y + extra) / (height + extra) * 100 + "%";
 
         });
-
-        // ========================================
-        // GRASLANDSCHAP
-        // ========================================
 
         const grass = element("g", {
             id: "integratedRiverGrass"
         });
 
-        [
-            "#8FBF65",
-            "url(#riverGrassTexture)"
-        ].forEach(fill => {
+        ["#8FBF65", "url(#riverGrassTexture)"].forEach(fill => {
 
             grass.append(element("rect", {
-
-                x: 0,
-                y: -extra,
-                width,
-                height: extra,
-                fill
-
+                x: 0, y: -extra, width, height: extra, fill
             }));
 
         });
 
-        svg.insertBefore(
-            grass,
-            svg.querySelector("rect")
-        );
+        svg.insertBefore(grass, svg.querySelector("rect"));
 
-        // ========================================
-        // RIVIERVERTAKKINGEN
-        // ========================================
+        // De drie nieuwe waterwegen aansluiten op de bestaande rivier.
 
         const length = main.getTotalLength();
-
         const end = main.getPointAtLength(length);
-
-        const before = main.getPointAtLength(
-            Math.max(0, length - 18)
-        );
-
+        const before = main.getPointAtLength(Math.max(0, length - 18));
         const dx = end.x - before.x;
         const dy = end.y - before.y;
 
-        const fork = element("g", {
-            id: "integratedRiverFork"
-        });
+        const fork = element("g", { id: "integratedRiverFork" });
 
-        svg.insertBefore(
-            fork,
-            map.querySelector("#riverStones")
-        );
+        svg.insertBefore(fork, map.querySelector("#riverStones"));
 
         const routes = [
-
-            // Aansluiting op de Basisrivier.
-
             {
                 width: 98,
-
                 d: `M${before.x} ${before.y}
                     L${end.x} ${end.y}
-                    C${end.x + dx * 1.4}
-                     ${end.y + dy * 1.4}
-                     ${center} -58
-                     ${center} -97`
+                    C${end.x + dx * 1.4} ${end.y + dy * 1.4}
+                    ${center} -58 ${center} -97`
             },
-
-            // Vakantierivier.
-
             {
                 width: 64,
-
-                d: `M${center} -97
-                    C${center} -130
-                    55 -135
-                    55 -260`
+                d: `M${center} -97 C${center} -130 55 -135 55 -260`
             },
-
-            // Werkrivier.
-
             {
                 width: 64,
-
-                d: `M${center} -97
-                    V-260`
+                d: `M${center} -97 V-260`
             },
-
-            // Vrijetijdsrivier.
-
             {
                 width: 64,
-
-                d: `M${center} -97
-                    C${center} -130
-                    305 -135
-                    305 -260`
+                d: `M${center} -97 C${center} -130 305 -135 305 -260`
             }
-
         ];
-
-        // Blauwe ondergrond.
 
         routes.forEach(route => {
 
             route.path = element("path", {
-
                 d: route.d,
                 fill: "none",
                 stroke: "#0759A0",
                 "stroke-width": route.width,
                 "stroke-linecap": "round"
-
             });
 
             fork.append(route.path);
 
         });
 
-        // Bestaande pixel-art watertextuur.
-
         routes.forEach(route => {
 
             const water = route.path.cloneNode();
 
-            water.setAttribute(
-                "stroke",
-                "url(#riverWaterTexture)"
-            );
-
+            water.setAttribute("stroke", "url(#riverWaterTexture)");
             fork.append(water);
 
         });
 
-        // ========================================
-        // OEVERSTENEN
-        // ========================================
+        // Stenen alleen langs de buitenkant, niet midden in de vertakking.
 
         function sample(path, start = 0) {
 
@@ -2532,9 +1793,7 @@ function renderIntegratedRiverJunction(map, buttons) {
             const points = [];
 
             for (let d = start; d < total; d += 3) {
-
                 points.push(path.getPointAtLength(d));
-
             }
 
             points.push(path.getPointAtLength(total));
@@ -2543,65 +1802,38 @@ function renderIntegratedRiverJunction(map, buttons) {
 
         }
 
-        routes.forEach(route => {
-
-            route.points = sample(route.path);
-
-        });
+        routes.forEach(route => route.points = sample(route.path));
 
         const original = {
-
             width: 98,
-
-            points: sample(
-                main,
-                Math.max(0, length - 200)
-            )
-
+            points: sample(main, Math.max(0, length - 200))
         };
-
-        // Controleren of een positie in het water ligt.
 
         function inWater(x, y, route, margin = 0) {
 
             return route.points.some(p =>
-
-                Math.hypot(p.x - x, p.y - y)
-                    < route.width / 2 + margin
-
+                Math.hypot(p.x - x, p.y - y) < route.width / 2 + margin
             );
 
         }
 
-        // Oude stenen op de aansluiting verwijderen.
+        // Oude oeverstenen verwijderen waar nu nieuw water stroomt.
 
-        map.querySelectorAll("#riverStones image")
-            .forEach(stone => {
+        map.querySelectorAll("#riverStones image").forEach(stone => {
 
-                const x =
-                    Number(stone.getAttribute("x")) +
-                    Number(stone.getAttribute("width")) / 2;
+            const x = Number(stone.getAttribute("x")) +
+                      Number(stone.getAttribute("width")) / 2;
 
-                const y =
-                    Number(stone.getAttribute("y")) +
-                    Number(stone.getAttribute("height")) / 2;
+            const y = Number(stone.getAttribute("y")) +
+                      Number(stone.getAttribute("height")) / 2;
 
-                if (
-                    y < 65 &&
-                    routes.some(route =>
-                        inWater(x, y, route, -5)
-                    )
-                ) {
+            if (y < 65 && routes.some(route => inWater(x, y, route, -5))) {
+                stone.remove();
+            }
 
-                    stone.remove();
-
-                }
-
-            });
-
-        const banks = element("g", {
-            id: "integratedForkStones"
         });
+
+        const banks = element("g", { id: "integratedForkStones" });
 
         const placed = [];
 
@@ -2613,78 +1845,35 @@ function renderIntegratedRiverJunction(map, buttons) {
             for (let d = 7; d < total; d += 15) {
 
                 const p = path.getPointAtLength(d);
-
-                const a = path.getPointAtLength(
-                    Math.max(0, d - 2)
-                );
-
-                const b = path.getPointAtLength(
-                    Math.min(total, d + 2)
-                );
-
-                const l = Math.hypot(
-                    b.x - a.x,
-                    b.y - a.y
-                );
+                const a = path.getPointAtLength(Math.max(0, d - 2));
+                const b = path.getPointAtLength(Math.min(total, d + 2));
+                const l = Math.hypot(b.x - a.x, b.y - a.y);
 
                 if (!l) continue;
 
                 [-1, 1].forEach(side => {
 
-                    const x =
-                        p.x - (b.y - a.y) / l *
-                        route.width / 2 * side;
-
-                    const y =
-                        p.y + (b.x - a.x) / l *
-                        route.width / 2 * side;
-
-                    // Geen stenen midden in een zijrivier.
+                    const x = p.x - (b.y - a.y) / l * route.width / 2 * side;
+                    const y = p.y + (b.x - a.x) / l * route.width / 2 * side;
 
                     if (routes.some(other =>
-
-                        other !== route &&
-                        inWater(x, y, other, -3)
-
+                        other !== route && inWater(x, y, other, -3)
                     )) return;
 
-                    if (
-                        inWater(x, y, original, -3)
-                    ) return;
+                    if (inWater(x, y, original, -3)) return;
 
-                    // Voorkom dubbele stenen.
+                    if (placed.some(q => Math.hypot(q.x - x, q.y - y) < 11)) return;
 
-                    if (placed.some(q =>
-
-                        Math.hypot(q.x - x, q.y - y) < 11
-
-                    )) return;
-
-                    const seed =
-                        d + index * 1000 + side * 31;
-
-                    const size =
-                        23 + riverRandom(seed) * 6;
-
-                    const file =
-                        1 + Math.floor(
-                            riverRandom(seed + 8) * 3
-                        );
+                    const seed = d + index * 1000 + side * 31;
+                    const size = 23 + riverRandom(seed) * 6;
+                    const file = 1 + Math.floor(riverRandom(seed + 8) * 3);
 
                     banks.append(element("image", {
-
-                        href:
-                            riverTerrainPath +
-                            `stone-0${file}.png`,
-
+                        href: riverTerrainPath + `stone-0${file}.png`,
                         x: x - size / 2,
                         y: y - size / 2,
-
-                        width: size,
-                        height: size,
-
+                        width: size, height: size,
                         class: "river-stone"
-
                     }));
 
                     placed.push({ x, y });
@@ -2695,51 +1884,31 @@ function renderIntegratedRiverJunction(map, buttons) {
 
         });
 
-        svg.insertBefore(
-            banks,
-            map.querySelector("#riverBridges")
-        );
+        svg.insertBefore(banks, map.querySelector("#riverBridges"));
 
-        // ========================================
-        // BOMEN ROND DE RIVIERSPLITSING
-        // ========================================
+        // Kleine landschapsdetails op de grasstroken.
 
         [
-
             [118, -232, 34, "tree-02.png"],
             [242, -231, 34, "tree-02.png"],
             [40, -74, 42, "tree-01.png"],
             [320, -74, 42, "tree-01.png"]
-
         ].forEach(([x, y, size, file]) => {
 
-            // Bomen mogen niet in het water staan.
-
-            if (routes.some(route =>
-
-                inWater(x, y, route, size / 2 + 5)
-
-            )) return;
+            if (routes.some(route => inWater(x, y, route, size / 2 + 5))) return;
 
             banks.append(element("image", {
-
                 href: riverTerrainPath + file,
-
                 x: x - size / 2,
                 y: y - size / 2,
-
-                width: size,
-                height: size
-
+                width: size, height: size
             }));
 
         });
 
     }
 
-    // ========================================
-    // STIJL VAN DE RIVIERKEUZEKNOPPEN
-    // ========================================
+    // De keuzeknoppen liggen op het water, net als de lessen.
 
     if (!document.getElementById("integratedForkStyle")) {
 
@@ -2748,104 +1917,59 @@ function renderIntegratedRiverJunction(map, buttons) {
         style.id = "integratedForkStyle";
 
         style.textContent = `
-
             #riverMap .river-branch-choice {
-
                 position: absolute !important;
-
-                transform:
-                    translate(-50%, -50%) !important;
-
+                transform: translate(-50%, -50%) !important;
                 margin: 0 !important;
-
                 width: 46px;
                 height: 46px;
-
                 min-width: 46px;
                 min-height: 46px;
-
                 padding: 8px !important;
-
                 border-radius: 50% !important;
-
-                border:
-                    3px solid #D5A33E !important;
-
-                background:
-                    #FFF4D6 !important;
-
-                box-shadow:
-                    0 3px 0 #654A30 !important;
-
+                border: 3px solid #D5A33E !important;
+                background: #FFF4D6 !important;
+                box-shadow: 0 3px 0 #654A30 !important;
                 z-index: 12;
-
             }
 
             #riverMap .river-branch-choice:disabled {
-
                 opacity: 1;
-
-                border-color:
-                    #9D998C !important;
-
-                background:
-                    #D9D5C9 !important;
-
+                border-color: #9D998C !important;
+                background: #D9D5C9 !important;
             }
 
             .river-branch-choice img {
-
                 width: 100%;
                 height: 100%;
-
                 object-fit: contain;
                 image-rendering: pixelated;
-
                 pointer-events: none;
-
             }
 
             .river-branch-choice .river-branch-name {
-
                 position: absolute;
-
                 top: calc(100% + 6px);
                 left: 50%;
-
                 transform: translateX(-50%);
-
                 width: min(105px, 30vw);
-
                 box-sizing: border-box;
-
                 background: #FFF4D6;
-
                 border: 2px solid #8B6B42;
                 border-radius: 5px;
-
                 padding: 5px 2px;
-
                 font-size: 11px;
                 line-height: 1.3;
-
                 overflow-wrap: anywhere;
-
                 pointer-events: none;
-
             }
-
         `;
 
         document.head.append(style);
 
     }
 
-    // ========================================
-    // RIVIERKNOPPEN OP HET WATER PLAATSEN
-    // ========================================
-
-    map.querySelectorAll(".river-branch-choice")
-        .forEach(button => button.remove());
+    map.querySelectorAll(".river-branch-choice").forEach(button => button.remove());
 
     const view = svg.viewBox.baseVal;
 
@@ -2856,39 +1980,240 @@ function renderIntegratedRiverJunction(map, buttons) {
 
         button.classList.add("river-branch-choice");
 
-        button.setAttribute(
-            "aria-label",
-            name + ". " + status
-        );
-
+        button.setAttribute("aria-label", name + ". " + status);
         button.title = status;
 
-        button.style.left = (
-            [55, 180, 305][index] /
-            view.width * 100
-        ) + "%";
-
-        button.style.top = (
-            50 / view.height * 100
-        ) + "%";
+        button.style.left = ([55, 180, 305][index] / view.width * 100) + "%";
+        button.style.top = (50 / view.height * 100) + "%";
 
         button.innerHTML = `
-
-            <img src="assets/icons/${
-                button.disabled
-                    ? "lesson-locked.png"
-                    : "lesson.png"
-            }" alt="">
-
+            <img src="assets/icons/${button.disabled ? "lesson-locked.png" : "lesson.png"}" alt="">
             <span class="river-branch-name"></span>
-
         `;
 
-        button.querySelector(".river-branch-name")
-            .textContent = name;
+        button.querySelector(".river-branch-name").textContent = name;
 
         map.append(button);
 
     });
 
+}
+
+// ========================================
+// OCTUNO - VAKANTIERIVIER: MEDITERRANE KUST
+// ========================================
+// Deze functie wordt uitsluitend aangeroepen voor rivier "holiday".
+// De bestaande kaart, lesknoppen en voortgang worden niet gewijzigd.
+
+function renderHolidayWorld(map, path, length, width, height, locations) {
+
+    const NS = "http://www.w3.org/2000/svg";
+    const assets = "assets/worlds/italian/rivers/holiday/terrain/";
+    const svg = map.querySelector("svg");
+    const defs = svg.querySelector("defs");
+    const scenery = map.querySelector("#riverLandmarks");
+    const details = map.querySelector("#riverDecorations");
+
+    const el = (tag, attrs = {}) => {
+        const node = document.createElementNS(NS, tag);
+        Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+        return node;
+    };
+
+    // Zandstroken langs het bestaande water. De bestaande steen- en
+    // watertextuur blijft gebruikt, zodat stad en rivier mooi aansluiten.
+    const sand = el("pattern", {
+        id: "holidayBeachSand", patternUnits: "userSpaceOnUse",
+        width: 24, height: 24
+    });
+    sand.append(el("rect", { width: 24, height: 24, fill: "#E8CC91" }));
+    for (let i = 0; i < 16; i++) {
+        sand.append(el("rect", {
+            x: Math.floor(riverRandom(3000 + i) * 24),
+            y: Math.floor(riverRandom(3100 + i) * 24),
+            width: i % 4 === 0 ? 2 : 1, height: 1,
+            fill: i % 3 === 0 ? "#F7E5B6" : "#D4B67D",
+            opacity: 0.6
+        }));
+    }
+    defs.append(sand);
+
+    const shoreline = el("path", {
+        d: path.getAttribute("d"), stroke: "url(#holidayBeachSand)",
+        fill: "none", "stroke-width": 154,
+        "stroke-linecap": "round", "stroke-linejoin": "round"
+    });
+    const firstWater = svg.querySelector('path[stroke="#0759A0"]');
+    svg.insertBefore(shoreline, firstWater || path);
+
+    // De negen sprites komen uit één transparant PNG-bestand.
+    // Elke cel heeft een exacte afmeting van 418 × 418 pixels.
+    // Het SVG-symbol begrenst de cel: geen aparte crops nodig.
+    const names = [
+        "beach", "camping", "village",
+        "hotel", "cafe", "lighthouse",
+        "palms", "sailboat", "gelato"
+    ];
+
+    names.forEach((name, i) => {
+        const col = i % 3, row = Math.floor(i / 3);
+        const symbol = el("symbol", {
+            id: "holidaySprite-" + name,
+            viewBox: `${col * 418} ${row * 418} 418 418`,
+            overflow: "hidden", preserveAspectRatio: "xMidYMid meet"
+        });
+        symbol.append(el("image", {
+            href: assets + "holiday-sprites.png",
+            x: 0, y: 0, width: 1254, height: 1254,
+            "image-rendering": "pixelated",
+            preserveAspectRatio: "none"
+        }));
+        defs.append(symbol);
+    });
+
+    function sprite(group, name, x, y, w, h = w) {
+        const node = el("use", {
+            href: "#holidaySprite-" + name,
+            x, y, width: w, height: h,
+            "pointer-events": "none"
+        });
+        group.append(node);
+        return node;
+    }
+
+    const occupied = [];
+
+    function remember(x, y, w, h) {
+        occupied.push({ x, y, w, h });
+    }
+
+    // Houd havens en bruggen vrij van decoraties.
+    map.querySelectorAll("#riverBridges image, #riverHarbors image").forEach(image => {
+        remember(
+            Number(image.getAttribute("x")), Number(image.getAttribute("y")),
+            Number(image.getAttribute("width")), Number(image.getAttribute("height"))
+        );
+    });
+
+    const points = locations.map((location, i) => {
+        const distance = length * (i + 1) / (locations.length + 1);
+        const point = path.getPointAtLength(distance);
+        remember(point.x - 56, point.y - 28, 112, 80);
+        return { x: point.x, y: point.y, distance, location };
+    });
+
+    // De eindproef krijgt de grote Italiaanse kuststad.
+    const final = points.find(p => p.location.lesson.isRiverFinal);
+    let cityBounds = null;
+    if (final) {
+        const finalBridge = map.querySelector("#riverBridges").lastElementChild;
+        if (finalBridge) finalBridge.remove();
+        const cityWidth = Math.min(350, width - 10);
+        const cityHeight = cityWidth * 2 / 3;
+        const x = (width - cityWidth) / 2;
+        const y = Math.max(0, final.y - cityHeight / 2);
+        cityBounds = { x, y, w: cityWidth, h: cityHeight };
+        const city = el("image", {
+            id: "holidayFinalCity",
+            href: assets + "holiday-final-city.png",
+            x, y, width: cityWidth, height: cityHeight,
+            preserveAspectRatio: "none", "pointer-events": "none"
+        });
+        // Boven de bestaande oeverstenen en decoratie, onder Octuno en lesknoppen.
+        svg.append(city);
+        remember(x, y, cityWidth, cityHeight);
+    }
+
+    // Sample de middenlijn om de volledige sprite buiten het water
+    // en de stenen te houden. Geen willekeur per schermverversing.
+    const samples = [];
+    for (let d = 0; d < length; d += 5) samples.push(path.getPointAtLength(d));
+    samples.push(path.getPointAtLength(length));
+
+    function valid(x, y, w, h, gap = 7) {
+        if (x < 4 || x + w > width - 4 || y < 5 || y + h > height - 5) return false;
+        if (occupied.some(o =>
+            x < o.x + o.w + gap && x + w + gap > o.x &&
+            y < o.y + o.h + gap && y + h + gap > o.y
+        )) return false;
+        // Exacte rechthoek-tot-middenlijn-afstand.
+        return !samples.some(p => {
+            const dx = Math.max(x - p.x, 0, p.x - x - w);
+            const dy = Math.max(y - p.y, 0, p.y - y - h);
+            return dx * dx + dy * dy < 60 * 60;
+        });
+    }
+
+    function placeLand(name, desiredY, size, seed, group = scenery) {
+        const side = riverRandom(seed) < .5 ? 1 : -1;
+        const offsets = [0, -18, 18, -36, 36, -54, 54, -78, 78];
+        // Zoek eerst de gewenste plek en zo nodig de andere oever.
+        for (const offset of offsets) {
+            const y = Math.round(desiredY + offset - size / 2);
+            for (let pass = 0; pass < 2; pass++) {
+                const right = side * (pass ? -1 : 1) > 0;
+                for (let i = 0; i <= width - size - 8; i += 5) {
+                    const x = right ? width - size - 4 - i : 4 + i;
+                    if (!valid(x, y, size, size)) continue;
+                    sprite(group, name, x, y, size);
+                    remember(x, y, size, size);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // Specifieke omgevingen bij de lesgroepen en taalhavens.
+    // Beginnend beneden, van restaurant en reizen tot kust en uitstapjes.
+    const landmarkOrder = [
+        "cafe", "village", "hotel", "hotel", "camping",
+        "beach", "village", "lighthouse", "hotel",
+        "village", "gelato", "cafe", "village",
+        "lighthouse", "hotel", "beach", "camping", "gelato"
+    ];
+
+    let normal = 0;
+    for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        if (p.location.lesson.isRiverFinal) continue;
+        if (p.location.lesson.type === "review") {
+            placeLand("village", p.y + 55, 92, 4200 + i);
+        } else if (p.location.lesson.type === "checkpoint-test") {
+            placeLand("lighthouse", p.y - 82, 64, 4300 + i);
+        } else {
+            const name = landmarkOrder[normal++ % landmarkOrder.length];
+            const size = name === "lighthouse" ? 65 : 84;
+            placeLand(name, p.y - 18, size, 4400 + i);
+        }
+    }
+
+    // Extra strandjes en campings tussen de landmarks.
+    // Afwisselende palmclusters en een paar kleine strandkiosken.
+    for (let y = height - 80, i = 0; y > 45; y -= 125, i++) {
+        const choice = ["palms", "palms", "beach", "gelato", "palms"][i % 5];
+        const size = choice === "palms" ? 45 : choice === "beach" ? 75 : 55;
+        placeLand(choice, y, size, 5500 + i, details);
+    }
+
+    // Kleine zeilbootjes tussen de lessen, afwisselend langs beide oevers.
+    // De centrale route blijft vrij voor de mascotte.
+    for (let i = 1; i < points.length; i += 3) {
+        const current = points[i - 1], next = points[i];
+        if (next.location.lesson.isRiverFinal) continue;
+        const d = (current.distance + next.distance) / 2;
+        const center = path.getPointAtLength(d);
+        const a = path.getPointAtLength(Math.max(0, d - 2));
+        const b = path.getPointAtLength(Math.min(length, d + 2));
+        const magnitude = Math.hypot(b.x - a.x, b.y - a.y);
+        if (!magnitude) continue;
+        const side = i % 2 ? 1 : -1;
+        const x = center.x - (b.y - a.y) / magnitude * 28 * side - 15;
+        const y = center.y + (b.x - a.x) / magnitude * 28 * side - 20;
+        if (cityBounds && y + 40 > cityBounds.y && y < cityBounds.y + cityBounds.h) continue;
+        if (occupied.some(o => x < o.x + o.w && x + 30 > o.x && y < o.y + o.h && y + 40 > o.y)) continue;
+        sprite(details, "sailboat", x, y, 30, 40);
+    }
+
+    map.classList.add("river-holiday-world");
 }
