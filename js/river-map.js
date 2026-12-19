@@ -123,6 +123,7 @@ function renderRiverMap() {
             <!-- Grafische landschapslagen -->
 
             <g id="riverStones"></g>
+            <g id="riverBridges"></g>
             <g id="riverTrees"></g>
             <g id="riverLandmarks"></g>
             <g id="riverDecorations"></g>
@@ -136,6 +137,10 @@ function renderRiverMap() {
     // Landschap toevoegen
 
     renderRiverStones(map, path, length);
+
+    renderRiverBridges(
+        map, path, length, locations
+    );
 
     renderRiverTrees(
         map, path, length, width, height
@@ -311,6 +316,92 @@ function renderRiverStones(map, path, length) {
 }
 
 // ========================================
+// CHECKPOINTBRUGGEN
+// ========================================
+
+function renderRiverBridges(map, path, length, locations) {
+
+    const group = map.querySelector("#riverBridges");
+
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    // Afmetingen van de brug
+
+    const bridgeWidth = 152;
+    const bridgeHeight = 64;
+
+    locations.forEach((location, position) => {
+
+        // Alleen bruggen bij checkpointtoetsen
+
+        if (location.lesson.type !== "checkpoint-test") {
+            return;
+        }
+
+        const distance =
+            length * (position + 1) / (locations.length + 1);
+
+        const point = path.getPointAtLength(distance);
+
+        const previous = path.getPointAtLength(
+            Math.max(0, distance - 2)
+        );
+
+        const next = path.getPointAtLength(
+            Math.min(length, distance + 2)
+        );
+
+        const dx = next.x - previous.x;
+        const dy = next.y - previous.y;
+
+        if (Math.hypot(dx, dy) === 0) return;
+
+        // Brug loodrecht op de rivier draaien
+
+        const angle =
+            Math.atan2(dx, -dy) * 180 / Math.PI;
+
+        const bridge = document.createElementNS(
+            svgNS,
+            "image"
+        );
+
+        bridge.setAttribute(
+            "href",
+            riverTerrainPath + "bridge-01.png"
+        );
+
+        bridge.setAttribute(
+            "x",
+            point.x - bridgeWidth / 2
+        );
+
+        bridge.setAttribute(
+            "y",
+            point.y - bridgeHeight / 2
+        );
+
+        bridge.setAttribute("width", bridgeWidth);
+        bridge.setAttribute("height", bridgeHeight);
+
+        bridge.setAttribute(
+            "preserveAspectRatio",
+            "xMidYMid meet"
+        );
+
+        bridge.setAttribute(
+            "transform",
+            `rotate(${angle} ${point.x} ${point.y})`
+        );
+
+        bridge.setAttribute("class", "river-bridge");
+
+        group.appendChild(bridge);
+
+    });
+}
+
+// ========================================
 // BOMEN OP HET LANDSCHAP
 // ========================================
 
@@ -327,6 +418,8 @@ function renderRiverTrees(map, path, length, width, height) {
         "tree-02.png",
         "tree-03.png"
     ];
+
+    // Instellingen van de bomen
 
     const minTreeSize = 45;
     const maxTreeSize = 75;
@@ -375,30 +468,28 @@ function renderRiverTrees(map, path, length, width, height) {
 
         // Afstand tot de rivier controleren
 
-        const tooCloseToRiver = samples.some(point => {
+        const tooCloseToRiver = samples.some(point =>
 
-            return Math.hypot(
+            Math.hypot(
                 point.x - x,
                 point.y - y
-            ) < riverClearance + size / Math.SQRT2;
+            ) < riverClearance + size / Math.SQRT2
 
-        });
+        );
 
         if (tooCloseToRiver) continue;
 
         // Overlappingen voorkomen
 
-        const overlapsTree = placed.some(tree => {
+        const overlapsTree = placed.some(tree =>
 
-            return (
-                Math.abs(tree.x - x) <
-                    (tree.size + size) / 2 + treeSpacing
-                &&
-                Math.abs(tree.y - y) <
-                    (tree.size + size) / 2 + treeSpacing
-            );
+            Math.abs(tree.x - x) <
+                (tree.size + size) / 2 + treeSpacing
+            &&
+            Math.abs(tree.y - y) <
+                (tree.size + size) / 2 + treeSpacing
 
-        });
+        );
 
         if (overlapsTree) continue;
 
@@ -520,7 +611,7 @@ function renderRiverDecorations(
 
     });
 
-    // Extra ruimte rond lesknoppen en lesnamen
+    // Extra ruimte rond lesknoppen en bruggen
 
     locations.forEach((location, position) => {
 
@@ -534,6 +625,19 @@ function renderRiverDecorations(
             w: 150,
             h: 145
         });
+
+        // Extra ruimte rond checkpointbruggen
+
+        if (location.lesson.type === "checkpoint-test") {
+
+            occupied.push({
+                x: point.x - 85,
+                y: point.y - 85,
+                w: 170,
+                h: 170
+            });
+
+        }
 
     });
 
