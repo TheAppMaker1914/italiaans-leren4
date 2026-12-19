@@ -1154,3 +1154,362 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 });
+
+// ========================================
+// OCTUNO - ZWEMMENDE MASCOTTE
+// ========================================
+
+(function () {
+
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    const mascotFile =
+        "assets/worlds/italian/rivers/tuscany/terrain/octuno-swim.png";
+
+    // Instellingen van Octuno
+
+    const mascotSize = 46;
+    const approachDistance = 110;
+    const swimDuration = 1100;
+
+    // ========================================
+    // DOBBERANIMATIE
+    // ========================================
+
+    function addMascotStyle() {
+
+        if (document.getElementById("riverMascotStyle")) {
+            return;
+        }
+
+        const style = document.createElement("style");
+
+        style.id = "riverMascotStyle";
+
+        style.textContent = `
+            #riverMascot {
+                pointer-events: none;
+            }
+
+            #riverMascot image {
+                image-rendering: pixelated;
+                animation: octunoRiverBob 1.8s ease-in-out infinite;
+            }
+
+            @keyframes octunoRiverBob {
+
+                0%, 100% {
+                    transform: translateY(0);
+                }
+
+                50% {
+                    transform: translateY(-3px);
+                }
+
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+
+                #riverMascot image {
+                    animation: none;
+                }
+
+            }
+        `;
+
+        document.head.appendChild(style);
+
+    }
+
+    // ========================================
+    // OCTUNO OP DE KAART PLAATSEN
+    // ========================================
+
+    function startMascot() {
+
+        const map = document.getElementById("riverMap");
+
+        if (!map || map.querySelector("#riverMascot")) {
+            return;
+        }
+
+        const svg = map.querySelector("svg");
+
+        const path = map.querySelector("#riverCenterLine");
+
+        if (!svg || !path) return;
+
+        addMascotStyle();
+
+        // Grafische laag voor de mascotte
+
+        const group = document.createElementNS(
+            svgNS,
+            "g"
+        );
+
+        group.setAttribute("id", "riverMascot");
+        group.setAttribute("aria-hidden", "true");
+        group.setAttribute("pointer-events", "none");
+        group.setAttribute("visibility", "hidden");
+
+        const image = document.createElementNS(
+            svgNS,
+            "image"
+        );
+
+        image.setAttribute("href", mascotFile);
+
+        image.setAttribute("x", -mascotSize / 2);
+        image.setAttribute("y", -mascotSize / 2);
+
+        image.setAttribute("width", mascotSize);
+        image.setAttribute("height", mascotSize);
+
+        image.setAttribute(
+            "preserveAspectRatio",
+            "xMidYMid meet"
+        );
+
+        group.appendChild(image);
+
+        svg.appendChild(group);
+
+        let currentDistance = null;
+        let targetDistance = null;
+        let currentFrame = 0;
+
+        const reducedMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        );
+
+        // ========================================
+        // POSITIE VAN OCTUNO
+        // ========================================
+
+        function setPosition(distance) {
+
+            const point = path.getPointAtLength(distance);
+
+            group.setAttribute(
+                "transform",
+                `translate(${point.x} ${point.y})`
+            );
+
+            currentDistance = distance;
+
+        }
+
+        // ========================================
+        // NAAR DE VOLGENDE LES ZWEMMEN
+        // ========================================
+
+        function swimTo(destination) {
+
+            if (destination === targetDistance) {
+                return;
+            }
+
+            targetDistance = destination;
+
+            if (currentFrame) {
+
+                cancelAnimationFrame(currentFrame);
+
+                currentFrame = 0;
+
+            }
+
+            // Bij de eerste keer direct op de juiste plek zetten
+
+            if (
+                currentDistance === null ||
+                reducedMotion.matches ||
+                map.getBoundingClientRect().width === 0
+            ) {
+
+                setPosition(destination);
+
+                return;
+
+            }
+
+            const from = currentDistance;
+
+            const startTime = performance.now();
+
+            function animate(now) {
+
+                const progress = Math.min(
+                    1,
+                    (now - startTime) / swimDuration
+                );
+
+                // Soepel versnellen en afremmen
+
+                const eased =
+                    progress * progress * (3 - 2 * progress);
+
+                setPosition(
+                    from + (destination - from) * eased
+                );
+
+                if (progress < 1) {
+
+                    currentFrame =
+                        requestAnimationFrame(animate);
+
+                } else {
+
+                    currentFrame = 0;
+
+                }
+
+            }
+
+            currentFrame =
+                requestAnimationFrame(animate);
+
+        }
+
+        // ========================================
+        // VOORTGANG CONTROLEREN
+        // ========================================
+
+        function updateMascot() {
+
+            const buttons = Array.from(
+                map.querySelectorAll(".river-location")
+            );
+
+            if (!buttons.length) return;
+
+            // Eerstvolgende beschikbare les zoeken
+
+            let target = buttons.find(button =>
+
+                button.classList.contains("available")
+
+            );
+
+            const allCompleted = buttons.every(button =>
+
+                button.classList.contains("completed")
+
+            );
+
+            // Als er geen beschikbare les meer is,
+            // zoeken we de laatst voltooide les.
+
+            if (!target) {
+
+                target = buttons.slice().reverse().find(button =>
+
+                    button.classList.contains("completed")
+
+                );
+
+            }
+
+            if (!target) {
+
+                if (currentFrame) {
+                    cancelAnimationFrame(currentFrame);
+                }
+
+                currentFrame = 0;
+
+                group.setAttribute(
+                    "visibility",
+                    "hidden"
+                );
+
+                targetDistance = null;
+
+                return;
+
+            }
+
+            const length = path.getTotalLength();
+
+            const position = buttons.indexOf(target);
+
+            const lessonDistance =
+                length * (position + 1) / (buttons.length + 1);
+
+            // Voldoende afstand tot de lesknop houden
+
+            const step =
+                length / (buttons.length + 1);
+
+            const gap = Math.min(
+                approachDistance,
+                step * 0.62
+            );
+
+            // Bij een afgeronde rivier voorbij de finish zwemmen
+
+            const destination = Math.max(
+                0,
+                Math.min(
+                    length,
+                    lessonDistance + (allCompleted ? gap : -gap)
+                )
+            );
+
+            group.setAttribute(
+                "visibility",
+                "visible"
+            );
+
+            swimTo(destination);
+
+        }
+
+        // ========================================
+        // AUTOMATISCH VOORTGANG VOLGEN
+        // ========================================
+
+        const observer = new MutationObserver(
+            updateMascot
+        );
+
+        observer.observe(map, {
+
+            subtree: true,
+
+            attributes: true,
+
+            attributeFilter: ["class"]
+
+        });
+
+        updateMascot();
+
+    }
+
+    // ========================================
+    // OCTUNO STARTEN
+    // ========================================
+
+    function init() {
+
+        requestAnimationFrame(startMascot);
+
+    }
+
+    if (document.readyState === "loading") {
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            init,
+            { once: true }
+        );
+
+    } else {
+
+        init();
+
+    }
+
+})();
